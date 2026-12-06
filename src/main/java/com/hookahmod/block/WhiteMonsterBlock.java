@@ -1,5 +1,6 @@
 package com.hookahmod.block;
 
+import com.hookahmod.HookahMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -14,16 +15,21 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class WhiteMonsterBlock extends Block {
 
     public static final IntegerProperty COUNT = IntegerProperty.create("count", 1, 3);
-    private static final VoxelShape ONE = Block.box(5.75D, 0.0D, 5.75D, 10.25D, 16.0D, 10.25D);
+    private static final double CAN_HEIGHT = 11.0D;
+    private static final VoxelShape ONE = Block.box(5.75D, 0.0D, 5.75D, 10.25D, CAN_HEIGHT, 10.25D);
     private static final VoxelShape TWO = Shapes.or(
-            Block.box(2.5D, 0.0D, 5.75D, 7.0D, 16.0D, 10.25D),
-            Block.box(9.0D, 0.0D, 5.75D, 13.5D, 16.0D, 10.25D)
+            Block.box(2.5D, 0.0D, 5.75D, 7.0D, CAN_HEIGHT, 10.25D),
+            Block.box(9.0D, 0.0D, 5.75D, 13.5D, CAN_HEIGHT, 10.25D)
     );
     private static final VoxelShape THREE = Shapes.or(
-            Block.box(2.0D, 0.0D, 8.5D, 6.5D, 16.0D, 13.0D),
-            Block.box(9.5D, 0.0D, 8.5D, 14.0D, 16.0D, 13.0D),
-            Block.box(5.75D, 0.0D, 2.0D, 10.25D, 16.0D, 6.5D)
+            Block.box(2.0D, 0.0D, 8.5D, 6.5D, CAN_HEIGHT, 13.0D),
+            Block.box(9.5D, 0.0D, 8.5D, 14.0D, CAN_HEIGHT, 13.0D),
+            Block.box(5.75D, 0.0D, 2.0D, 10.25D, CAN_HEIGHT, 6.5D)
     );
+
+    static {
+        HookahMod.LOGGER.debug("Prepared White Monster block shapes for 1, 2 and 3 cans (height={} model pixels)", CAN_HEIGHT);
+    }
 
     public WhiteMonsterBlock(Properties properties) {
         super(properties);

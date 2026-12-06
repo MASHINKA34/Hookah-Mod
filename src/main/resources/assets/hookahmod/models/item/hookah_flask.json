@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "hookahmod:item/template_inventory_icon",
   "textures": {
     "layer0": "hookahmod:item/hookah_flask"
   }

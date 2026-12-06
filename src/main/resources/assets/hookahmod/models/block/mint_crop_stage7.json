@@ -1,0 +1,6 @@
+{
+  "parent": "hookahmod:block/template_crop_cross",
+  "textures": {
+    "cross": "hookahmod:block/mint_crop_stage7"
+  }
+}

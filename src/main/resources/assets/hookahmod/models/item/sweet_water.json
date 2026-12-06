@@ -1,6 +1,6 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "hookahmod:item/template_inventory_icon",
   "textures": {
-    "layer0": "hookahmod:item/hookah_water_bottle"
+    "layer0": "hookahmod:item/sweet_water"
   }
 }

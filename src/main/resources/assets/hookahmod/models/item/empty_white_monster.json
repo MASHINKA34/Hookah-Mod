@@ -1,6 +1,18 @@
 {
-  "parent": "minecraft:item/generated",
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
   "textures": {
-    "layer0": "hookahmod:item/empty_white_monster"
+    "particle": "hookahmod:block/empty_white_monster_side"
+  },
+  "base": {
+    "parent": "hookahmod:block/empty_white_monster"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "hookahmod:item/template_inventory_icon",
+      "textures": {
+        "layer0": "hookahmod:item/empty_white_monster"
+      }
+    }
   }
 }

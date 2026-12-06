@@ -1,5 +1,6 @@
 package com.hookahmod;
 
+import com.hookahmod.block.HookahUpperBlock;
 import com.hookahmod.config.HookahClientConfig;
 import com.hookahmod.config.HookahConfig;
 import com.hookahmod.effect.ModMobEffects;
@@ -19,6 +20,7 @@ import com.hookahmod.registry.ModSounds;
 import com.hookahmod.smoking.ModAttachments;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
@@ -59,6 +61,7 @@ public final class HookahMod {
         container.registerConfig(ModConfig.Type.CLIENT, HookahClientConfig.SPEC);
 
         NeoForge.EVENT_BUS.register(ServerEvents.class);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, HookahUpperBlock::checkBaseBreak);
 
         LOGGER.info("Hookahs {} loaded on {}: registries, network handlers and configs registered",
                 container.getModInfo().getVersion(), FMLEnvironment.dist);

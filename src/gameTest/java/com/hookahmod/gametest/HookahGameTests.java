@@ -12,6 +12,7 @@ import com.hookahmod.item.HookahTier;
 import com.hookahmod.item.WornHookah;
 import com.hookahmod.smoking.IntoxicationState;
 import com.hookahmod.menu.HookahMenu;
+import com.hookahmod.network.OpenWornHookahPayload;
 import com.hookahmod.registry.ModBlocks;
 import com.hookahmod.registry.ModItems;
 import com.hookahmod.registry.ModSounds;
@@ -28,9 +29,11 @@ import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Chicken;
@@ -60,9 +63,11 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.handling.ServerPayloadContext;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -70,6 +75,39 @@ import java.util.function.Consumer;
 @GameTestHolder("hookahmod_tests")
 @PrefixGameTestTemplate(false)
 public class HookahGameTests {
+    @GameTest(template = "empty")
+    public static void coalAndHoseFollowTheirOwnSlots(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(0, 1, 0);
+        helper.setBlock(pos, ModBlocks.HOOKAH.get());
+        HookahBlockEntity placed = helper.getBlockEntity(pos);
+        HookahBlockEntity client = new HookahBlockEntity(placed.getBlockPos(), placed.getBlockState());
+        var slots = placed.getInventory();
+        assertAttachments(helper, placed, client, HookahHoseType.NONE, false);
+        slots.setItem(HookahBlockEntity.SLOT_HOSE, new ItemStack(ModItems.SHORT_HOOKAH_HOSE.get()));
+        assertAttachments(helper, placed, client, HookahHoseType.SHORT, false);
+        slots.setItem(HookahBlockEntity.SLOT_COAL, new ItemStack(ModItems.HOOKAH_CHARCOAL.get()));
+        assertAttachments(helper, placed, client, HookahHoseType.SHORT, true);
+        slots.removeItem(HookahBlockEntity.SLOT_HOSE, 1);
+        assertAttachments(helper, placed, client, HookahHoseType.NONE, true);
+        slots.removeItem(HookahBlockEntity.SLOT_COAL, 1);
+        assertAttachments(helper, placed, client, HookahHoseType.NONE, false);
+        helper.succeed();
+    }
+
+    private static void assertAttachments(GameTestHelper helper, HookahBlockEntity placed, HookahBlockEntity client,
+                                          HookahHoseType hose, boolean coal) {
+        var lookup = helper.getLevel().registryAccess();
+        client.handleUpdateTag(placed.getUpdateTag(lookup), lookup);
+        helper.assertTrue(client.getHoseType() == hose, "Client hose slot must reflect " + hose);
+        helper.assertTrue(!client.getInventory().getItem(HookahBlockEntity.SLOT_COAL).isEmpty() == coal,
+                "Client coal overlay must reflect the coal slot");
+        helper.assertTrue(placed.getBlockState().getValue(HookahBlock.HAS_COAL) == coal, "Coal blockstate must follow slot");
+        ItemStack picked = new ItemStack(ModItems.HOOKAH.get());
+        placed.saveItemsToStack(picked);
+        helper.assertTrue(WornHookah.getHoseType(picked) == hose && WornHookah.hasCoal(picked) == coal,
+                "Wearable and placed renderers must receive the same attachment state");
+    }
+
     @GameTest(template = "empty")
     public static void switchingBlocksReleasesOnlyThePreviousHookah(GameTestHelper helper) {
         try (Players players = new Players(helper)) {
@@ -418,6 +456,34 @@ public class HookahGameTests {
         }
     }
 
+    @GameTest(template = "empty")
+    public static void bowlInstallsTheHoseAndBreaksWithOnePackedDrop(GameTestHelper helper) {
+        try (Players players = new Players(helper)) {
+            ServerPlayer player = players.create(helper.getLevel());
+            HookahBlockEntity hookah = block(helper, new BlockPos(2, 1, 0));
+            BlockPos base = hookah.getBlockPos();
+            BlockPos upper = base.above();
+            ItemStack original = equip(player).copy();
+            player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+            hookah.loadItemsFromStack(original);
+            hookah.setHoseType(HookahHoseType.NONE);
+            ItemStack hose = new ItemStack(ModItems.LONG_HOOKAH_HOSE.get());
+            player.setItemInHand(InteractionHand.MAIN_HAND, hose);
+            player.setPos(base.getX() + .5, base.getY(), base.getZ() + 2.0);
+            player.gameMode.useItemOn(player, player.level(), hose, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(upper), Direction.SOUTH, upper, false));
+            helper.assertTrue(hookah.getHoseType() == HookahHoseType.LONG, "Using the upper cell must fill the real hose slot");
+            helper.assertTrue(player.gameMode.destroyBlock(upper), "Breaking the bowl must report success to the game mode");
+            helper.assertTrue(helper.getLevel().isEmptyBlock(base) && helper.getLevel().isEmptyBlock(upper),
+                    "Breaking the upper cell must remove the whole hookah");
+            var drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(base).inflate(.5));
+            helper.assertTrue(drops.size() == 1 && original.get(DataComponents.CONTAINER).equals(drops.getFirst().getItem().get(DataComponents.CONTAINER)),
+                    "Breaking the bowl must drop one hookah with all its contents");
+            drops.forEach(ItemEntity::discard);
+            helper.succeed();
+        }
+    }
+
     private static void pickup(ServerPlayer player, HookahBlockEntity hookah) {
         BlockPos pos = hookah.getBlockPos();
         player.gameMode.useItemOn(player, player.level(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
@@ -496,6 +562,37 @@ public class HookahGameTests {
             helper.assertTrue(copy.is(ModItems.LUXURY_HOOKAH_PREVIEW.get()), "Preview must clone its own item");
             helper.succeed();
         }
+    }
+
+    @GameTest(template = "empty")
+    public static void placedAndWornMenusUseTheHookahTypeName(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos relative = new BlockPos(0, 1, 0);
+        BlockPos base = helper.absolutePos(relative);
+        List<Component> openedTitles = new ArrayList<>();
+        FakePlayer player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "HookahMenuTest")) {
+            @Override
+            public OptionalInt openMenu(MenuProvider provider, Consumer<RegistryFriendlyByteBuf> writer) {
+                openedTitles.add(provider.getDisplayName());
+                return OptionalInt.of(1);
+            }
+        };
+        var context = new ServerPayloadContext(player.connection, OpenWornHookahPayload.TYPE.id());
+        for (HookahTier tier : HookahTier.values()) {
+            openedTitles.clear();
+            helper.setBlock(relative, ModBlocks.HOOKAH.get().defaultBlockState().setValue(HookahBlock.TIER, tier));
+            for (BlockPos pos : List.of(base, base.above())) {
+                level.getBlockState(pos).useWithoutItem(level, player,
+                        new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+            }
+            var item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("hookahmod", tier.itemId()));
+            player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(item));
+            OpenWornHookahPayload.handle(new OpenWornHookahPayload(), context);
+            Component expected = Component.translatable("item.hookahmod." + tier.itemId());
+            helper.assertTrue(openedTitles.equals(List.of(expected, expected, expected)),
+                    "Expected the base, bowl and worn menus to show " + expected + ", got " + openedTitles);
+        }
+        helper.succeed();
     }
 
     @GameTest(template = "empty")

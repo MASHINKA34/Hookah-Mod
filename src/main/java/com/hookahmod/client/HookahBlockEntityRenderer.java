@@ -2,6 +2,7 @@ package com.hookahmod.client;
 
 import com.hookahmod.HookahMod;
 import com.hookahmod.smoking.MouthpiecePosition;
+import com.hookahmod.block.CharcoalBriquette;
 import com.hookahmod.block.HookahBlock;
 import com.hookahmod.block.HookahBlockEntity;
 import com.hookahmod.item.HookahHoseType;
@@ -14,26 +15,20 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import com.mojang.math.Axis;
-import org.joml.Matrix4f;
 
 import java.util.UUID;
 
 public class HookahBlockEntityRenderer implements BlockEntityRenderer<HookahBlockEntity> {
 
-    private static final int SEGMENTS = 40;
-    private static final float HOSE_THICKNESS = 0.065F;
-    private static final float MAX_SAG = 1.1F;
-    private static final ResourceLocation HOSE_TEX = HookahMod.id("textures/entity/hookah_hose.png");
+    private final HoseMotion hoseMotion = new HoseMotion();
     private static final ResourceLocation COAL_TEX = HookahMod.id("textures/entity/hookah_charcoal_cube.png");
     private static final ResourceLocation WATER_TEX = HookahMod.id("textures/entity/water_fill.png");
 
@@ -50,18 +45,26 @@ public class HookahBlockEntityRenderer implements BlockEntityRenderer<HookahBloc
         // coals. Avoid drawing the legacy dynamic overlays on top of it.
         if (!(state.getBlock() instanceof HookahBlock hookah) || !hookah.hasDynamicParts()) return;
 
-        // Hose render
         HookahHoseType type = be.getHoseType();
-        if (type != HookahHoseType.NONE) {
-            BlockPos pos = be.getBlockPos();
-            Vec3 connectorLocal = rotateLocal(new Vec3(0.3125, 0.96875, 0.5), facing);
+        if (type.isPresent()) {
+            Vec3 port = rotateLocal(HoseCurve.PORT, facing);
+            Vec3 outward = Vec3.atLowerCornerOf(facing.getCounterClockWise().getNormal());
             UUID active = be.getActivePlayerUuid();
-            VertexConsumer hvc = buffer.getBuffer(RenderType.entitySolid(HOSE_TEX));
+            HoseCurve curve;
+            HoseGround ground = null;
             if (level != null && active != null && level.getPlayerByUUID(active) instanceof AbstractClientPlayer player) {
-                renderActiveHose(pose, hvc, connectorLocal, pos, player, partialTick, type, packedLight);
+                MouthpieceAttachment.Inlet inlet = MouthpieceAttachment.locate(player, partialTick);
+                Vec3 end = inlet.point().subtract(Vec3.atLowerCornerOf(be.getBlockPos()));
+                Vec3 lag = hoseMotion.offset(be, active, level.getGameTime(), partialTick, MouthpiecePosition.hand(player, 1));
+                curve = HoseCurve.held(port, outward, end, HoseCurve.DOWN, lag, type.getMaxLength(), 1, inlet.outward());
+                ground = new HoseGround(level, be.getBlockPos());
             } else {
-                renderIdleHose(pose, hvc, connectorLocal, facing, packedLight);
+                hoseMotion.release(be);
+                curve = HoseCurve.hanging(port, outward);
             }
+            HoseRenderer.draw(pose, buffer.getBuffer(RenderType.entitySolid(HoseRenderer.texture(type))), curve, packedLight, ground);
+        } else {
+            hoseMotion.release(be);
         }
 
         // Water in glass body
@@ -79,41 +82,8 @@ public class HookahBlockEntityRenderer implements BlockEntityRenderer<HookahBloc
         // 3D charcoal cube on top with pulsing emissive
         ItemStack coal = be.getInventory().getItem(HookahBlockEntity.SLOT_COAL);
         if (!coal.isEmpty()) {
-            renderCoalCube(pose, buffer, packedOverlay, level, partialTick);
+            renderCoals(pose, buffer, packedOverlay, facing, level == null ? 0 : level.getGameTime() + partialTick);
         }
-    }
-
-    private void renderActiveHose(PoseStack pose, VertexConsumer vc, Vec3 connectorLocal, BlockPos pos,
-                                  AbstractClientPlayer player, float partialTick, HookahHoseType type, int packedLight) {
-        Vec3 worldConnector = Vec3.atLowerCornerOf(pos).add(connectorLocal);
-        Vec3 hand = MouthpiecePosition.hand(player, partialTick);
-        double distance = worldConnector.distanceTo(hand);
-        int maxLength = Math.max(1, type.getMaxLength());
-        float tension = (float) Mth.clamp(distance / maxLength, 0.0, 1.0);
-        float sag = MAX_SAG * (1.0F - tension);
-
-        Vec3 p0 = connectorLocal;
-        Vec3 p3 = hand.subtract(Vec3.atLowerCornerOf(pos));
-        Vec3 p1 = p0.add(0, -sag * 0.5, 0);
-        Vec3 p2 = p3.add(0, -sag * 0.5, 0);
-
-        pose.pushPose();
-        HoseRenderer.draw(pose, vc, p0, p1, p2, p3, SEGMENTS, HOSE_THICKNESS, packedLight);
-        pose.popPose();
-    }
-
-    private void renderIdleHose(PoseStack pose, VertexConsumer vc, Vec3 connectorLocal, Direction facing, int packedLight) {
-        Direction outward = facing.getCounterClockWise();
-        Vec3 outDir = Vec3.atLowerCornerOf(outward.getNormal());
-        Vec3 p0 = connectorLocal;
-        Vec3 outEnd = p0.add(outDir.scale(0.55));
-        Vec3 p3 = new Vec3(outEnd.x, 0.06, outEnd.z);
-        Vec3 p1 = p0.add(outDir.scale(0.45)).add(0, -0.15, 0);
-        Vec3 p2 = p3.add(0, 0.25, 0).add(outDir.scale(-0.15));
-        pose.pushPose();
-        HoseRenderer.draw(pose, vc, p0, p1, p2, p3, SEGMENTS, HOSE_THICKNESS, packedLight);
-        drawCap(pose, vc, p3, packedLight);
-        pose.popPose();
     }
 
     private void renderWater(PoseStack pose, MultiBufferSource buffer, int packedLight, int packedOverlay,
@@ -135,12 +105,12 @@ public class HookahBlockEntityRenderer implements BlockEntityRenderer<HookahBloc
 
     private void renderTobaccoFlat(PoseStack pose, MultiBufferSource buffer, int packedLight, int packedOverlay, ItemStack tobacco) {
         String path = BuiltInRegistries.ITEM.getKey(tobacco.getItem()).getPath();
-        VertexConsumer vc = buffer.getBuffer(RenderType.entitySolid(HookahMod.id("textures/item/" + path + ".png")));
+        VertexConsumer vc = buffer.getBuffer(RenderType.entityCutout(HookahMod.id("textures/item/" + path + ".png")));
         pose.pushPose();
-        Matrix4f mat = pose.last().pose();
-        // Flat disc at top of bowl (y ≈ 1.47)
-        float y = 1.47F;
-        float a = 0.36F, b = 0.64F;
+        PoseStack.Pose mat = pose.last();
+        // The filling fits inside the perforated lip, immediately underneath the coals.
+        float y = 25.025F / 16F;
+        float a = 6.75F / 16F, b = 9.25F / 16F;
         addVertex(mat, vc, a, y, a, 0, 0, 0, 1, 0, packedLight, packedOverlay, 255, 255, 255, 255);
         addVertex(mat, vc, a, y, b, 0, 1, 0, 1, 0, packedLight, packedOverlay, 255, 255, 255, 255);
         addVertex(mat, vc, b, y, b, 1, 1, 0, 1, 0, packedLight, packedOverlay, 255, 255, 255, 255);
@@ -148,10 +118,8 @@ public class HookahBlockEntityRenderer implements BlockEntityRenderer<HookahBloc
         pose.popPose();
     }
 
-    private void renderCoalCube(PoseStack pose, MultiBufferSource buffer, int packedOverlay,
-                                Level level, float partialTick) {
-        float t = level == null ? 0 : (level.getGameTime() + partialTick);
-        double pulse = 0.5 + 0.5 * Math.sin(t * 0.12);
+    static void renderCoals(PoseStack pose, MultiBufferSource buffer, int packedOverlay, Direction facing, float time) {
+        double pulse = 0.5 + 0.5 * Math.sin(time * 0.12);
         int blockLight = 11 + (int) (pulse * 4);
         int packedLight = LightTexture.pack(blockLight, 15);
 
@@ -161,31 +129,17 @@ public class HookahBlockEntityRenderer implements BlockEntityRenderer<HookahBloc
 
         VertexConsumer vc = buffer.getBuffer(RenderType.entitySolid(COAL_TEX));
 
-        // Piece 1 — нижний крупный брикет, чуть повёрнут по Y и завален по X
         pose.pushPose();
-        pose.translate(0.5, 1.572, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(28));
-        pose.mulPose(Axis.XP.rotationDegrees(7));
-        drawTintedCube(pose, vc, -0.105F, 0F, -0.08F, 0.105F, 0.055F, 0.08F,
-                packedLight, packedOverlay, rTint, gTint, bTint, 255);
-        pose.popPose();
-
-        // Piece 2 — средний брикет, другой угол
-        pose.pushPose();
-        pose.translate(0.5, 1.618, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(-38));
-        pose.mulPose(Axis.XP.rotationDegrees(-9));
-        drawTintedCube(pose, vc, -0.09F, 0F, -0.065F, 0.09F, 0.052F, 0.065F,
-                packedLight, packedOverlay, rTint, gTint, bTint, 255);
-        pose.popPose();
-
-        // Piece 3 — верхний маленький кусок, наклонён в сторону
-        pose.pushPose();
-        pose.translate(0.5, 1.661, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(12));
-        pose.mulPose(Axis.ZP.rotationDegrees(14));
-        drawTintedCube(pose, vc, -0.072F, 0F, -0.06F, 0.072F, 0.046F, 0.06F,
-                packedLight, packedOverlay, rTint, gTint, bTint, 255);
+        pose.translate(0.5, 0, 0.5);
+        pose.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
+        for (CharcoalBriquette piece : CharcoalBriquette.STACK) {
+            pose.pushPose();
+            pose.translate(0, piece.baseY(), 0);
+            pose.mulPose(piece.rotation());
+            drawTintedCube(pose, vc, -piece.halfWidth(), 0, -piece.halfDepth(),
+                    piece.halfWidth(), piece.height(), piece.halfDepth(), packedLight, packedOverlay, rTint, gTint, bTint, 255);
+            pose.popPose();
+        }
         pose.popPose();
     }
 
@@ -199,38 +153,12 @@ public class HookahBlockEntityRenderer implements BlockEntityRenderer<HookahBloc
         };
     }
 
-    private static void drawCap(PoseStack pose, VertexConsumer vc, Vec3 c, int light) {
-        Matrix4f mat = pose.last().pose();
-        float t = HOSE_THICKNESS * 1.6F;
-        Vec3 a1 = c.add(-t, 0, -t);
-        Vec3 a2 = c.add(t, 0, -t);
-        Vec3 a3 = c.add(t, 0, t);
-        Vec3 a4 = c.add(-t, 0, t);
-        quad(mat, vc, a1, a2, a3, a4, light);
-    }
-
-    private static void quad(Matrix4f mat, VertexConsumer vc, Vec3 v1, Vec3 v2, Vec3 v3, Vec3 v4, int light) {
-        vertHose(mat, vc, v1, 0, 0, light);
-        vertHose(mat, vc, v2, 0, 1, light);
-        vertHose(mat, vc, v3, 1, 1, light);
-        vertHose(mat, vc, v4, 1, 0, light);
-    }
-
-    private static void vertHose(Matrix4f mat, VertexConsumer vc, Vec3 v, float u, float vTex, int light) {
-        vc.addVertex(mat, (float) v.x, (float) v.y, (float) v.z)
-                .setColor(255, 255, 255, 255)
-                .setUv(u, vTex)
-                .setOverlay(0)
-                .setLight(light)
-                .setNormal(0, 1, 0);
-    }
-
     private static void drawTintedCube(PoseStack pose, VertexConsumer vc,
                                        float minX, float minY, float minZ,
                                        float maxX, float maxY, float maxZ,
                                        int light, int overlay,
                                        int r, int g, int b, int a) {
-        Matrix4f m = pose.last().pose();
+        PoseStack.Pose m = pose.last();
         // Top (+Y)
         addVertex(m, vc, minX, maxY, minZ, 0, 0,  0,  1, 0, light, overlay, r, g, b, a);
         addVertex(m, vc, minX, maxY, maxZ, 0, 1,  0,  1, 0, light, overlay, r, g, b, a);
@@ -263,18 +191,18 @@ public class HookahBlockEntityRenderer implements BlockEntityRenderer<HookahBloc
         addVertex(m, vc, minX, maxY, minZ, 0, 0, -1,  0, 0, light, overlay, r, g, b, a);
     }
 
-    private static void addVertex(Matrix4f mat, VertexConsumer vc,
+    private static void addVertex(PoseStack.Pose mat, VertexConsumer vc,
                                   float x, float y, float z,
                                   float u, float v,
                                   float nx, float ny, float nz,
                                   int light, int overlay,
                                   int r, int g, int b, int a) {
-        vc.addVertex(mat, x, y, z)
+        vc.addVertex(mat.pose(), x, y, z)
                 .setColor(r, g, b, a)
                 .setUv(u, v)
                 .setOverlay(overlay)
                 .setLight(light)
-                .setNormal(nx, ny, nz);
+                .setNormal(mat, nx, ny, nz);
     }
 
 

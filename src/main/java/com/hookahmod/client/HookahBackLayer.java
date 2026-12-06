@@ -1,6 +1,5 @@
 package com.hookahmod.client;
 
-import com.hookahmod.HookahMod;
 import com.hookahmod.smoking.MouthpiecePosition;
 import com.hookahmod.block.HookahBlock;
 import com.hookahmod.item.HookahHoseType;
@@ -8,7 +7,6 @@ import com.hookahmod.item.HookahTier;
 import com.hookahmod.item.WornHookah;
 import com.hookahmod.registry.ModBlocks;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
@@ -21,7 +19,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.Direction;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -33,10 +31,7 @@ import java.util.UUID;
 
 public class HookahBackLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
 
-    private static final int SEGMENTS = 28;
-    private static final float HOSE_THICKNESS = 0.04F;
-    private static final ResourceLocation HOSE_TEX = HookahMod.id("textures/entity/hookah_hose.png");
-    private static final ResourceLocation COAL_TEX = HookahMod.id("textures/entity/hookah_charcoal_cube.png");
+    private final HoseMotion hoseMotion = new HoseMotion();
 
     private static final float BACK_SCALE = 0.58F;
     private static final float BACK_X = -BACK_SCALE * 0.5F;
@@ -52,7 +47,10 @@ public class HookahBackLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
                        float limbSwing, float limbSwingAmount, float partialTick,
                        float ageInTicks, float netHeadYaw, float headPitch) {
         ItemStack stack = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (!WornHookah.isHookahStack(stack)) return;
+        if (!WornHookah.isHookahStack(stack)) {
+            hoseMotion.release(player);
+            return;
+        }
 
         boolean lit = WornHookah.hasCoal(stack);
         int light = lit ? litBlockLight(packedLight, 8) : packedLight;
@@ -60,12 +58,18 @@ public class HookahBackLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
         renderHookahBlockModel(pose, buffer, light, lit, HookahTier.fromStack(stack));
 
         if (lit) {
-            renderCoal(pose, buffer, light, player);
+            pose.pushPose();
+            applyBackHookahTransform(pose);
+            HookahBlockEntityRenderer.renderCoals(pose, buffer, OverlayTexture.NO_OVERLAY, Direction.NORTH,
+                    player.level().getGameTime() + partialTick);
+            pose.popPose();
         }
 
         HookahHoseType hoseType = WornHookah.getHoseType(stack);
         if (hoseType.isPresent()) {
-            renderHose(pose, buffer, light, player, stack, partialTick);
+            renderHose(pose, buffer, light, player, stack, hoseType, partialTick);
+        } else {
+            hoseMotion.release(player);
         }
     }
 
@@ -90,78 +94,33 @@ public class HookahBackLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
         pose.popPose();
     }
 
-    private void renderCoal(PoseStack pose, MultiBufferSource buffer, int packedLight, AbstractClientPlayer player) {
-        float t = player.clientLevel.getGameTime();
-        double pulse = 0.5 + 0.5 * Math.sin(t * 0.12);
-        int blockLight = 11 + (int) (pulse * 4);
-        int light = LightTexture.pack(blockLight, 15);
-
-        int rTint = 255;
-        int gTint = (int) (160 + (1.0 - pulse) * 80);
-        int bTint = (int) (80 + (1.0 - pulse) * 120);
-
-        VertexConsumer vc = buffer.getBuffer(RenderType.entitySolid(COAL_TEX));
-
+    private void renderHose(PoseStack pose, MultiBufferSource buffer, int packedLight, AbstractClientPlayer wearer,
+                            ItemStack hookahStack, HookahHoseType type, float partialTick) {
         pose.pushPose();
         applyBackHookahTransform(pose);
-
-        pose.pushPose();
-        pose.translate(0.5, 1.572, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(28));
-        pose.mulPose(Axis.XP.rotationDegrees(7));
-        drawTintedCube(pose, vc, -0.105F, 0F, -0.08F, 0.105F, 0.055F, 0.08F,
-                light, OverlayTexture.NO_OVERLAY, rTint, gTint, bTint, 255);
-        pose.popPose();
-
-        pose.pushPose();
-        pose.translate(0.5, 1.618, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(-38));
-        pose.mulPose(Axis.XP.rotationDegrees(-9));
-        drawTintedCube(pose, vc, -0.09F, 0F, -0.065F, 0.09F, 0.052F, 0.065F,
-                light, OverlayTexture.NO_OVERLAY, rTint, gTint, bTint, 255);
-        pose.popPose();
-
-        pose.pushPose();
-        pose.translate(0.5, 1.661, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(12));
-        pose.mulPose(Axis.ZP.rotationDegrees(14));
-        drawTintedCube(pose, vc, -0.072F, 0F, -0.06F, 0.072F, 0.046F, 0.06F,
-                light, OverlayTexture.NO_OVERLAY, rTint, gTint, bTint, 255);
-        pose.popPose();
-
-        pose.popPose();
-    }
-
-    private void renderHose(PoseStack pose, MultiBufferSource buffer, int packedLight,
-                            AbstractClientPlayer wearer, ItemStack hookahStack, float partialTick) {
-        VertexConsumer vc = buffer.getBuffer(RenderType.entitySolid(HOSE_TEX));
-        Vec3 p0 = new Vec3(0.3125, 0.96875, 0.5);
-        Vec3 p3 = idleHoseEnd();
-
-        pose.pushPose();
-        applyBackHookahTransform(pose);
-        UUID activeUuid = WornHookah.getActivePlayerUuid(hookahStack);
-        if (activeUuid != null && wearer.level().getPlayerByUUID(activeUuid) instanceof AbstractClientPlayer active) {
-            p3 = handPointInHookahSpace(pose, active, partialTick);
+        UUID holder = WornHookah.getActivePlayerUuid(hookahStack);
+        HoseCurve curve;
+        HoseGround ground = null;
+        if (holder != null && wearer.level().getPlayerByUUID(holder) instanceof AbstractClientPlayer player) {
+            Matrix4f worldToLocal = new Matrix4f(pose.last().pose()).invert();
+            Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            MouthpieceAttachment.Inlet inlet = MouthpieceAttachment.locate(player, partialTick);
+            Vec3 end = new Vec3(worldToLocal.transformPosition(inlet.point().subtract(camera).toVector3f()));
+            Vec3 inletDirection = new Vec3(worldToLocal.transformDirection(inlet.outward().toVector3f())).normalize();
+            // The spring is tracked in world space so turning the camera cannot set the hose swinging.
+            Vec3 target = wearer.getPosition(1).lerp(MouthpiecePosition.hand(player, 1), 0.60);
+            Vec3 drift = hoseMotion.offset(wearer, holder, wearer.level().getGameTime(), partialTick, target);
+            Vec3 lag = new Vec3(worldToLocal.transformDirection(drift.toVector3f()));
+            Vec3 localUp = new Vec3(worldToLocal.transformDirection(new Vector3f(0, 1, 0)));
+            Vec3 down = localUp.normalize().reverse();
+            curve = HoseCurve.held(HoseCurve.PORT, HoseCurve.WEST, end, down, lag, type.getMaxLength(), 1.0 / BACK_SCALE, inletDirection);
+            ground = new HoseGround(wearer.level(), camera, pose.last().pose(), localUp, HoseRenderer.RADIUS * BACK_SCALE, null);
+        } else {
+            hoseMotion.release(wearer);
+            curve = HoseCurve.hanging(HoseCurve.PORT, HoseCurve.WEST);
         }
-
-        Vec3 p1 = p0.add(-0.45, -0.15, 0.0);
-        Vec3 p2 = p3.add(0.15, 0.25, 0.0);
-
-        HoseRenderer.draw(pose, vc, p0, p1, p2, p3, SEGMENTS, HOSE_THICKNESS, packedLight);
+        HoseRenderer.draw(pose, buffer.getBuffer(RenderType.entitySolid(HoseRenderer.texture(type))), curve, packedLight, ground);
         pose.popPose();
-    }
-
-    private static Vec3 idleHoseEnd() {
-        return new Vec3(-0.2375, 0.06, 0.5);
-    }
-
-    private static Vec3 handPointInHookahSpace(PoseStack pose, AbstractClientPlayer active, float partialTick) {
-        Vec3 hand = MouthpiecePosition.hand(active, partialTick)
-                .subtract(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
-        Vector3f local = new Matrix4f(pose.last().pose()).invert()
-                .transformPosition(new Vector3f((float) hand.x, (float) hand.y, (float) hand.z));
-        return new Vec3(local.x, local.y, local.z);
     }
 
     /**
@@ -193,51 +152,4 @@ public class HookahBackLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
         int sky = (packedLight >> 20) & 0xF;
         return LightTexture.pack(block, sky);
     }
-
-    private static void drawTintedCube(PoseStack pose, VertexConsumer vc,
-                                       float minX, float minY, float minZ,
-                                       float maxX, float maxY, float maxZ,
-                                       int light, int overlay,
-                                       int r, int g, int b, int a) {
-        Matrix4f m = pose.last().pose();
-        addVertex(m, vc, minX, maxY, minZ, 0, 0, 0, 1, 0, light, overlay, r, g, b, a);
-        addVertex(m, vc, minX, maxY, maxZ, 0, 1, 0, 1, 0, light, overlay, r, g, b, a);
-        addVertex(m, vc, maxX, maxY, maxZ, 1, 1, 0, 1, 0, light, overlay, r, g, b, a);
-        addVertex(m, vc, maxX, maxY, minZ, 1, 0, 0, 1, 0, light, overlay, r, g, b, a);
-        addVertex(m, vc, minX, minY, minZ, 0, 0, 0, -1, 0, light, overlay, r, g, b, a);
-        addVertex(m, vc, maxX, minY, minZ, 1, 0, 0, -1, 0, light, overlay, r, g, b, a);
-        addVertex(m, vc, maxX, minY, maxZ, 1, 1, 0, -1, 0, light, overlay, r, g, b, a);
-        addVertex(m, vc, minX, minY, maxZ, 0, 1, 0, -1, 0, light, overlay, r, g, b, a);
-        addVertex(m, vc, minX, minY, minZ, 0, 1, 0, 0, -1, light, overlay, r, g, b, a);
-        addVertex(m, vc, minX, maxY, minZ, 0, 0, 0, 0, -1, light, overlay, r, g, b, a);
-        addVertex(m, vc, maxX, maxY, minZ, 1, 0, 0, 0, -1, light, overlay, r, g, b, a);
-        addVertex(m, vc, maxX, minY, minZ, 1, 1, 0, 0, -1, light, overlay, r, g, b, a);
-        addVertex(m, vc, minX, minY, maxZ, 0, 1, 0, 0, 1, light, overlay, r, g, b, a);
-        addVertex(m, vc, maxX, minY, maxZ, 1, 1, 0, 0, 1, light, overlay, r, g, b, a);
-        addVertex(m, vc, maxX, maxY, maxZ, 1, 0, 0, 0, 1, light, overlay, r, g, b, a);
-        addVertex(m, vc, minX, maxY, maxZ, 0, 0, 0, 0, 1, light, overlay, r, g, b, a);
-        addVertex(m, vc, maxX, minY, minZ, 0, 1, 1, 0, 0, light, overlay, r, g, b, a);
-        addVertex(m, vc, maxX, maxY, minZ, 0, 0, 1, 0, 0, light, overlay, r, g, b, a);
-        addVertex(m, vc, maxX, maxY, maxZ, 1, 0, 1, 0, 0, light, overlay, r, g, b, a);
-        addVertex(m, vc, maxX, minY, maxZ, 1, 1, 1, 0, 0, light, overlay, r, g, b, a);
-        addVertex(m, vc, minX, minY, minZ, 0, 1, -1, 0, 0, light, overlay, r, g, b, a);
-        addVertex(m, vc, minX, minY, maxZ, 1, 1, -1, 0, 0, light, overlay, r, g, b, a);
-        addVertex(m, vc, minX, maxY, maxZ, 1, 0, -1, 0, 0, light, overlay, r, g, b, a);
-        addVertex(m, vc, minX, maxY, minZ, 0, 0, -1, 0, 0, light, overlay, r, g, b, a);
-    }
-
-    private static void addVertex(Matrix4f mat, VertexConsumer vc,
-                                  float x, float y, float z,
-                                  float u, float v,
-                                  float nx, float ny, float nz,
-                                  int light, int overlay,
-                                  int r, int g, int b, int a) {
-        vc.addVertex(mat, x, y, z)
-                .setColor(r, g, b, a)
-                .setUv(u, v)
-                .setOverlay(overlay)
-                .setLight(light)
-                .setNormal(nx, ny, nz);
-    }
-
 }

@@ -1,5 +1,6 @@
 package com.hookahmod.block;
 
+import com.hookahmod.HookahMod;
 import com.hookahmod.item.HookahHoseType;
 import com.hookahmod.menu.HookahMenu;
 import com.hookahmod.item.HookahHoseItem;
@@ -8,25 +9,28 @@ import com.hookahmod.item.HookahTier;
 import com.hookahmod.item.TieredHookahItem;
 import com.hookahmod.integration.KingdomsIntegration;
 import com.hookahmod.registry.ModBlockEntities;
+import com.hookahmod.registry.ModBlocks;
 import com.hookahmod.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -46,7 +50,6 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 import net.neoforged.neoforge.common.NeoForge;
@@ -60,15 +63,9 @@ public class HookahBlock extends HorizontalDirectionalBlock implements EntityBlo
     public static final BooleanProperty HAS_COAL = BooleanProperty.create("has_coal");
     public static final EnumProperty<HookahTier> TIER = EnumProperty.create("tier", HookahTier.class);
 
-    private static final VoxelShape SHAPE = Shapes.or(
-            Block.box(4, 0, 4, 12, 1, 12),
-            Block.box(5, 1, 5, 11, 7, 11),
-            Block.box(5.5, 7, 5.5, 10.5, 8, 10.5),
-            Block.box(7, 8, 7, 9, 18, 9),
-            Block.box(6, 12, 6, 10, 13, 10),
-            Block.box(6, 17, 6, 10, 18, 10),
-            Block.box(5.5, 22, 5.5, 10.5, 25, 10.5)
-    );
+    public static HookahShape geometry(BlockState state) {
+        return HookahShape.of(state.getValue(FACING), state.getValue(HAS_COAL));
+    }
 
     public static final com.mojang.serialization.MapCodec<HookahBlock> CODEC = simpleCodec(HookahBlock::new);
 
@@ -92,6 +89,8 @@ public class HookahBlock extends HorizontalDirectionalBlock implements EntityBlo
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        BlockPos above = ctx.getClickedPos().above();
+        if (hasDynamicParts() && (ctx.getLevel().isOutsideBuildHeight(above) || !ctx.getLevel().isEmptyBlock(above))) return null;
         HookahTier tier = ctx.getItemInHand().getItem() instanceof TieredHookahItem item ? item.tier() : HookahTier.NORMAL;
         return this.defaultBlockState()
                 .setValue(FACING, ctx.getHorizontalDirection().getOpposite())
@@ -100,7 +99,35 @@ public class HookahBlock extends HorizontalDirectionalBlock implements EntityBlo
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return SHAPE;
+        return geometry(state).lower();
+    }
+
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean moved) {
+        super.onPlace(state, level, pos, previous, moved);
+        if (level instanceof ServerLevel server && hasDynamicParts()) ensureUpper(server, pos);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level,
+                                     BlockPos pos, BlockPos neighborPos) {
+        if (side == Direction.UP && neighbor.isAir() && hasDynamicParts() && level instanceof ServerLevel server) {
+            server.scheduleTick(pos, this, 1);
+        }
+        return super.updateShape(state, side, neighbor, level, pos, neighborPos);
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (hasDynamicParts()) ensureUpper(level, pos);
+    }
+
+    private static void ensureUpper(ServerLevel level, BlockPos pos) {
+        BlockPos above = pos.above();
+        if (!level.isOutsideBuildHeight(above) && level.isEmptyBlock(above)) {
+            boolean placed = level.setBlock(above, ModBlocks.HOOKAH_UPPER.get().defaultBlockState(), Block.UPDATE_ALL);
+            HookahMod.LOGGER.debug("Installed upper hookah hitbox base={} upper={} placed={}", pos, above, placed);
+        }
     }
 
     public boolean supportsWearing() {
@@ -231,10 +258,14 @@ public class HookahBlock extends HorizontalDirectionalBlock implements EntityBlo
         }
         if (level.isClientSide) return net.minecraft.world.InteractionResult.SUCCESS;
         if (player instanceof ServerPlayer sp) {
-            sp.openMenu(getMenuProvider(state, level, pos), buf -> {
+            long start = System.nanoTime();
+            MenuProvider provider = getMenuProvider(state, level, pos);
+            var menuId = sp.openMenu(provider, buf -> {
                 buf.writeBoolean(false);
                 buf.writeBlockPos(pos);
             });
+            HookahMod.LOGGER.debug("Placed hookah menu player={} pos={} tier={} menuId={} durationMs={}",
+                    sp.getUUID(), pos, state.getValue(TIER), menuId, (System.nanoTime() - start) / 1_000_000);
         }
         return net.minecraft.world.InteractionResult.CONSUME;
     }
@@ -287,18 +318,8 @@ public class HookahBlock extends HorizontalDirectionalBlock implements EntityBlo
     }
 
     public MenuProvider getMenuProvider(BlockState state, Level level, BlockPos pos) {
-        return new MenuProvider() {
-            @Override
-            public Component getDisplayName() {
-                return Component.translatable("container.hookahmod.hookah");
-            }
-
-            @Nullable
-            @Override
-            public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
-                return new HookahMenu(id, inv, pos);
-            }
-        };
+        Component title = stackForState(state).getItem().getDescription();
+        return new SimpleMenuProvider((id, inventory, player) -> new HookahMenu(id, inventory, pos), title);
     }
 
     @Override
@@ -309,6 +330,9 @@ public class HookahBlock extends HorizontalDirectionalBlock implements EntityBlo
                 be.releaseMouthpiece();
             }
             super.onRemove(state, level, pos, newState, moved);
+            if (!level.isClientSide && hasDynamicParts() && level.getBlockState(pos.above()).is(ModBlocks.HOOKAH_UPPER.get())) {
+                level.removeBlock(pos.above(), false);
+            }
         }
     }
 }

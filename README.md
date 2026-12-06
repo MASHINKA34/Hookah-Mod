@@ -4,6 +4,10 @@ Functional hookahs for Minecraft 1.21.1 / NeoForge: a placeable hookah block wit
 shared smoking sessions, tobacco blends with combat and buff effects, an intoxication system and a
 built-in guidebook.
 
+![Standard hookah with its short hose and charcoal in Minecraft](docs/images/standard-hookah.png)
+
+[Editable Blockbench model](hookah_blockbench/hookah.bbmodel)
+
 ## Requirements
 
 | | |

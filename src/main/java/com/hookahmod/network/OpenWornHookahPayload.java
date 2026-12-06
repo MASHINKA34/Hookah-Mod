@@ -31,10 +31,13 @@ public record OpenWornHookahPayload() implements CustomPacketPayload {
                 player.displayClientMessage(Component.translatable("message.hookahmod.no_worn_hookah"), true);
                 return;
             }
-            player.openMenu(new SimpleMenuProvider(
+            long start = System.nanoTime();
+            var menuId = player.openMenu(new SimpleMenuProvider(
                     (id, inv, p) -> new HookahMenu(id, inv, player.getUUID()),
-                    Component.translatable("container.hookahmod.hookah")
+                    stack.getItem().getDescription()
             ), buf -> buf.writeBoolean(true));
+            HookahMod.LOGGER.debug("Worn hookah menu player={} titleKey={} menuId={} durationMs={}",
+                    player.getUUID(), stack.getDescriptionId(), menuId, (System.nanoTime() - start) / 1_000_000);
         });
     }
 }

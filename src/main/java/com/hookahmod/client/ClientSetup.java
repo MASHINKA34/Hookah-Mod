@@ -51,6 +51,7 @@ public final class ClientSetup {
     public static void onClientSetup(FMLClientSetupEvent event) {
         NeoForge.EVENT_BUS.addListener(ClientSetup::onKeyInput);
         NeoForge.EVENT_BUS.addListener(ClientSetup::onClientTick);
+        NeoForge.EVENT_BUS.addListener(HookahOutline::render);
         NeoForge.EVENT_BUS.addListener(TripManager::render);
         NeoForge.EVENT_BUS.addListener(TripManager::renderScreamer);
         NeoForge.EVENT_BUS.addListener(TripManager::computeFov);

@@ -2,6 +2,7 @@ package com.hookahmod.registry;
 
 import com.hookahmod.HookahMod;
 import com.hookahmod.block.HookahBlock;
+import com.hookahmod.block.HookahUpperBlock;
 import com.hookahmod.block.HookahLightBlock;
 import com.hookahmod.block.LuxuryHookahPreviewBlock;
 import com.hookahmod.block.ModCropBlock;
@@ -11,6 +12,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -22,6 +24,10 @@ public final class ModBlocks {
             "hookah_light",
             () -> new HookahLightBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.LIGHT).noLootTable())
     );
+
+    public static final DeferredBlock<HookahUpperBlock> HOOKAH_UPPER = BLOCKS.register("hookah_upper",
+            () -> new HookahUpperBlock(BlockBehaviour.Properties.of().strength(2.5F).sound(SoundType.METAL)
+                    .noOcclusion().dynamicShape().noLootTable().pushReaction(PushReaction.BLOCK)));
 
     public static final DeferredBlock<HookahBlock> HOOKAH = BLOCKS.register(
             "hookah",

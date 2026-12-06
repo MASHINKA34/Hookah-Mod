@@ -1,5 +1,6 @@
 package com.hookahmod.block;
 
+import com.hookahmod.HookahMod;
 import com.hookahmod.item.WhiteMonsterItem;
 import com.hookahmod.item.HookahHoseItem;
 import com.hookahmod.item.HookahHoseType;
@@ -63,6 +64,15 @@ public class HookahBlockEntity extends BlockEntity implements HookahHost {
 
     public Container getInventory() { return inventory; }
 
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel server && getBlockState().getBlock() instanceof HookahBlock hookah && hookah.hasDynamicParts()) {
+            // Older saves contain only the base. Defer the repair until the chunk is ready.
+            if (server.isEmptyBlock(worldPosition.above())) server.scheduleTick(worldPosition, hookah, 1);
+        }
+    }
+
     public void saveItemsToStack(ItemStack stack) {
         stack.applyComponents(collectComponents());
     }
@@ -99,12 +109,14 @@ public class HookahBlockEntity extends BlockEntity implements HookahHost {
     }
 
     public void setHoseType(HookahHoseType type) {
+        HookahHoseType previous = getHoseType();
         if (type == HookahHoseType.NONE) {
             items.set(SLOT_HOSE, ItemStack.EMPTY);
         } else {
             items.set(SLOT_HOSE, HookahHoseItem.stackFor(type));
         }
         setChangedAndSync();
+        HookahMod.LOGGER.debug("Updated installed hookah hose pos={} previous={} current={}", worldPosition, previous, type);
     }
 
     public boolean isInUse() { return activePlayerUuid != null; }

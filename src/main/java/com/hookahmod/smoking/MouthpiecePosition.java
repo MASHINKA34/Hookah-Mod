@@ -10,12 +10,16 @@ import net.minecraft.world.phys.Vec3;
 public final class MouthpiecePosition {
     private MouthpiecePosition() {}
 
-    public static Vec3 hand(Player player, float partialTick) {
-        InteractionHand hand = player.isUsingItem() && player.getUseItem().is(ModItems.HOOKAH_MOUTHPIECE)
+    public static InteractionHand holdingHand(Player player) {
+        return player.isUsingItem() && player.getUseItem().is(ModItems.HOOKAH_MOUTHPIECE)
                 ? player.getUsedItemHand()
                 : !player.getMainHandItem().is(ModItems.HOOKAH_MOUTHPIECE)
                 && player.getOffhandItem().is(ModItems.HOOKAH_MOUTHPIECE)
                 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+    }
+
+    public static Vec3 hand(Player player, float partialTick) {
+        InteractionHand hand = holdingHand(player);
         HumanoidArm arm = hand == InteractionHand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
         float yaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot) * Mth.DEG_TO_RAD;
         double side = arm == HumanoidArm.RIGHT ? -0.35 : 0.35;

@@ -18,6 +18,19 @@ public class HookahMouthpieceRenderer extends GeoItemRenderer<HookahMouthpieceIt
 
     public HookahMouthpieceRenderer() {
         super(new DefaultedItemGeoModel<>(HookahMod.id("hookah_mouthpiece")));
+        HookahMod.LOGGER.debug("Created mouthpiece item renderer model={} firstPersonTilt={} firstPersonYaw={}",
+                HookahMod.id("hookah_mouthpiece"), FIRST_PERSON_TILT, FIRST_PERSON_YAW);
+    }
+
+    private static final float FIRST_PERSON_TILT = -18.0F;
+    private static final float FIRST_PERSON_YAW = 38.0F;
+
+    @Override
+    public void renderCubesOfBone(PoseStack pose, GeoBone bone, VertexConsumer vertices, int light, int overlay, int colour) {
+        if ("bone".equals(bone.getName())) {
+            MouthpieceAttachment.capture(pose, getCurrentItemStack(), renderPerspective);
+        }
+        super.renderCubesOfBone(pose, bone, vertices, light, overlay, colour);
     }
 
     @Override
@@ -59,10 +72,11 @@ public class HookahMouthpieceRenderer extends GeoItemRenderer<HookahMouthpieceIt
             }
             case THIRD_PERSON_RIGHT_HAND, THIRD_PERSON_LEFT_HAND ->
                 rotateXYZ(poseStack, -20f, 0f, 0f);
-            case FIRST_PERSON_RIGHT_HAND ->
-                translate(poseStack, 0f, 0.25f, 1f);
-            case FIRST_PERSON_LEFT_HAND ->
-                translate(poseStack, 0f, 0f, 0.5f);
+            case FIRST_PERSON_RIGHT_HAND, FIRST_PERSON_LEFT_HAND -> {
+                boolean right = ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
+                translate(poseStack, 0f, 0.25f, -0.75f);
+                rotateXYZ(poseStack, FIRST_PERSON_TILT, right ? -FIRST_PERSON_YAW : FIRST_PERSON_YAW, 0f);
+            }
             case HEAD -> {
                 translate(poseStack, 0f, 7.25f, 0f);
                 rotateXYZ(poseStack, 19f, 0f, 0f);

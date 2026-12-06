@@ -15,10 +15,14 @@ import com.hookahmod.client.trip.TripManager;
 import com.hookahmod.client.trip.VideoTripManager;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -98,6 +102,11 @@ public final class ClientSetup {
             private BlockEntityWithoutLevelRenderer renderer;
 
             @Override
+            public HumanoidModel.ArmPose getArmPose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
+                return MouthpieceDrawPose.armPose(entity, hand, stack);
+            }
+
+            @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
                 if (renderer == null) renderer = new HookahMouthpieceRenderer();
                 return renderer;
@@ -138,6 +147,7 @@ public final class ClientSetup {
 
     private static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
+        MouthpieceDrawPose.tick(mc);
         if (mc.level == null) com.hookahmod.event.ActiveSessions.client().clear();
         else if (!mc.isPaused()) HookahBackLayer.tickCoalParticles(mc.level);
         HookahSmokingSound.tickLocal();

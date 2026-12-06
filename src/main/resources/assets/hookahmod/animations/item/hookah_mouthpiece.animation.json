@@ -1,40 +1,30 @@
 {
-	"format_version": "1.8.0",
-	"animations": {
-		"animation.hookah_mouthpiece.smoking": {
-			"loop": "hold_on_last_frame",
-			"animation_length": 1.05,
-			"bones": {
-				"bone": {
-					"rotation": {
-						"0.0": {
-							"vector": [0, 0, 0]
-						},
-						"0.3": {
-							"vector": [30, 0, 15]
-						},
-						"1.05": {
-							"vector": [30, 0, 15]
-						}
-					}
-				}
-			}
-		},
-		"animation.hookah_mouthpiece.return": {
-			"loop": false,
-			"animation_length": 0.35,
-			"bones": {
-				"bone": {
-					"rotation": {
-						"0.0": {
-							"vector": [30, 0, 15]
-						},
-						"0.35": {
-							"vector": [0, 0, 0]
-						}
-					}
-				}
-			}
-		}
-	}
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.hookah_mouthpiece.smoking": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.35,
+      "bones": {
+        "bone": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.14": [0, 0, 4],
+            "0.35": [0, 0, 0]
+          }
+        }
+      }
+    },
+    "animation.hookah_mouthpiece.return": {
+      "animation_length": 0.3,
+      "bones": {
+        "bone": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.12": [0, 0, -3],
+            "0.3": [0, 0, 0]
+          }
+        }
+      }
+    }
+  }
 }

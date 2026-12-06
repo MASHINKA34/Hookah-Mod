@@ -10,8 +10,12 @@ import net.minecraft.world.phys.Vec3;
 public final class MouthpiecePosition {
     private MouthpiecePosition() {}
 
+    public static boolean isDrawing(Player player) {
+        return player.isUsingItem() && player.getItemInHand(player.getUsedItemHand()).is(ModItems.HOOKAH_MOUTHPIECE);
+    }
+
     public static InteractionHand holdingHand(Player player) {
-        return player.isUsingItem() && player.getUseItem().is(ModItems.HOOKAH_MOUTHPIECE)
+        return isDrawing(player)
                 ? player.getUsedItemHand()
                 : !player.getMainHandItem().is(ModItems.HOOKAH_MOUTHPIECE)
                 && player.getOffhandItem().is(ModItems.HOOKAH_MOUTHPIECE)

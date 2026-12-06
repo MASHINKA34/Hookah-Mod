@@ -5,8 +5,10 @@ import com.hookahmod.item.HookahMouthpieceItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
 import software.bernie.geckolib.animation.state.BoneSnapshot;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
@@ -70,12 +72,17 @@ public class HookahMouthpieceRenderer extends GeoItemRenderer<HookahMouthpieceIt
                 rotateXYZ(poseStack, 35f, 74f, 0f);
                 poseStack.scale(0.99f, 1.0f, 1.0f);
             }
-            case THIRD_PERSON_RIGHT_HAND, THIRD_PERSON_LEFT_HAND ->
-                rotateXYZ(poseStack, -20f, 0f, 0f);
+            case THIRD_PERSON_RIGHT_HAND, THIRD_PERSON_LEFT_HAND -> MouthpieceDrawPose.applyWrist(poseStack,
+                    getCurrentItemStack(), ctx == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND ? HumanoidArm.RIGHT : HumanoidArm.LEFT);
             case FIRST_PERSON_RIGHT_HAND, FIRST_PERSON_LEFT_HAND -> {
                 boolean right = ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
-                translate(poseStack, 0f, 0.25f, -0.75f);
-                rotateXYZ(poseStack, FIRST_PERSON_TILT, right ? -FIRST_PERSON_YAW : FIRST_PERSON_YAW, 0f);
+                var viewer = Minecraft.getInstance().player;
+                float draw = viewer == null ? 0 : MouthpieceDrawPose.firstPersonAmount(viewer,
+                        right ? HumanoidArm.RIGHT : HumanoidArm.LEFT, partialTick);
+                int side = right ? 1 : -1;
+                float arc = 4 * draw * (1 - draw);
+                translate(poseStack, -side * 4.9f * draw, 0.25f + 3.5f * draw + 0.35f * arc, -0.75f + 2.4f * draw);
+                rotateXYZ(poseStack, FIRST_PERSON_TILT - 11 * draw, -side * (FIRST_PERSON_YAW - 6 * draw), side * 4 * arc);
             }
             case HEAD -> {
                 translate(poseStack, 0f, 7.25f, 0f);
@@ -83,7 +90,7 @@ public class HookahMouthpieceRenderer extends GeoItemRenderer<HookahMouthpieceIt
             }
             case FIXED ->
                 rotateXYZ(poseStack, 43f, 95f, 4f);
-            default -> { /* GROUND / NONE / FIRST_PERSON_*_HAND fallbacks: vanilla GeckoLib defaults */ }
+            default -> { /* Use the default GeckoLib transform. */ }
         }
     }
 

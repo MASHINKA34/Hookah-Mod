@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "HOOKAHMOD_INHALE",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "com/hookahmod/client/MouthpieceDrawPose",
+        "field": "INHALE"
+      }
+    }
+  ]
+}

@@ -1,515 +1,354 @@
 package com.hookahmod.client;
 
+import com.hookahmod.HookahMod;
 import com.hookahmod.client.GuideContent.Chapter;
-import com.hookahmod.client.GuideContent.GuidePage;
+import com.hookahmod.client.GuideContent.Kind;
+import com.hookahmod.client.GuideContent.Page;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 public class GuideScreen extends Screen {
+    private static final ResourceLocation PAPER = HookahMod.id("textures/gui/guidebook_open.png");
+    // The Aseprite slices share one sheet. Coordinates are native GUI pixels.
+    private static final int BOOK_W = 320, BOOK_H = 204, SHEET_H = 248;
+    private static final int PLATE_Y = 207, PLATE_W = 97, PLATE_H = 38;
+    private static final int RULE_U = 104, RULE_V = 213, RULE_W = 118;
+    private static final int LEFT = 21, RIGHT = 172, PAGE_W = 126;
+    private static final int TEXT_TOP = 44, INTRO_TOP = 86, TEXT_END = 160;
+    private static final int TAB_RISE = 11, ICON_INDENT = 21, LEADING = 10;
+    private static final int MIN_ENTRY_GAP = 4, MAX_ENTRY_GAP = 8;
+    private static final int INK = 0xFF322B24, GREEN = 0xFF284E40, MUTED = 0xFF66533C;
+    private static final int GOLD = 0xFFAC8B58, PALE = 0xFFF9EACB;
 
-    private static final int BOOK_WIDTH = 360;
-    private static final int BOOK_HEIGHT = 214;
-    private static final int PAGE_WIDTH = 156;
-    private static final int PAGE_HEIGHT = 178;
-    private static final int LEFT_PAGE_OFFSET = 16;
-    private static final int RIGHT_PAGE_OFFSET = 188;
-    private static final int PAGE_TOP_OFFSET = 17;
+    private record Paragraph(ItemStack icon, int height, List<FormattedCharSequence> lines) {}
+    private record Leaf(Chapter chapter, Page page, boolean frontispiece, List<Paragraph> paragraphs, int entryGap) {}
+    private enum Control { TAB, INDEX, PREVIOUS, NEXT, CONTENTS }
 
-    private static final int COVER_DARK = 0xFF2A1005;
-    private static final int COVER = 0xFF5A2B12;
-    private static final int COVER_LIGHT = 0xFF8A4A22;
-    private static final int PAGE_SHADOW = 0xFFC7B77D;
-    private static final int PAGE = 0xFFF3E7B5;
-    private static final int PAGE_LIGHT = 0xFFFFF3C8;
-    private static final int INK = 0xFF32190B;
-    private static final int INK_MUTED = 0xFF76542F;
-    private static final int GOLD = 0xFFD69A3A;
-    private static final int SLOT = 0xFFE1D39D;
-
-    private final List<BookButton> chapterButtons = new ArrayList<>();
-    private int spreadIndex;
-    private BookButton previousButton;
-    private BookButton nextButton;
-    private BookButton contentsButton;
-    private ItemStack hoveredStack = ItemStack.EMPTY;
-    private float layoutScale = 1.0f;
+    private final UUID readingId = UUID.randomUUID();
+    private final long openedAt = System.nanoTime();
+    private final List<Leaf> leaves = new ArrayList<>();
+    private final EnumMap<Chapter, Integer> starts = new EnumMap<>(Chapter.class);
+    private final List<BookButton> buttons = new ArrayList<>();
+    private float scale = 1.0F;
+    private int bookX, bookY, spread, contentsLeaf;
+    private ItemStack hovered = ItemStack.EMPTY;
 
     public GuideScreen() {
-        super(Component.translatable("guide.hookahmod.screen_title"));
+        super(Component.translatable(GuideContent.PREFIX + "screen_title"));
     }
 
     @Override
     protected void init() {
-        this.chapterButtons.clear();
-        this.layoutScale = Math.min(1.0f, Math.min(this.width / (BOOK_WIDTH + 16.0f),
-                this.height / (BOOK_HEIGHT + 40.0f)));
-
-        int bookX = (int) (this.width / this.layoutScale - BOOK_WIDTH) / 2;
-        int bookY = (int) (this.height / this.layoutScale - BOOK_HEIGHT) / 2;
-        int tabWidth = 64;
-        int tabGap = 3;
-        int tabsWidth = GuideContent.CHAPTERS.size() * tabWidth + (GuideContent.CHAPTERS.size() - 1) * tabGap;
-        int tabX = bookX + (BOOK_WIDTH - tabsWidth) / 2;
-
-        for (int index = 0; index < GuideContent.CHAPTERS.size(); index++) {
-            Chapter chapter = GuideContent.CHAPTERS.get(index);
-            BookButton button = new BookButton(
-                    tabX + index * (tabWidth + tabGap),
-                    bookY - 13,
-                    tabWidth,
-                    18,
-                    Component.translatable(chapter.nameKey()),
-                    pressed -> jumpToChapter(chapter),
-                    chapter.color()
-            );
-            this.chapterButtons.add(this.addRenderableWidget(button));
-        }
-
-        int navigationY = bookY + BOOK_HEIGHT - 24;
-        this.previousButton = this.addRenderableWidget(new BookButton(
-                bookX + 18, navigationY, 28, 18,
-                Component.literal("←"), button -> changeSpread(-1), COVER
-        ));
-        this.contentsButton = this.addRenderableWidget(new BookButton(
-                bookX + BOOK_WIDTH / 2 - 38, navigationY, 76, 18,
-                Component.translatable("guide.hookahmod.contents_button"), button -> setSpread(0), COVER
-        ));
-        this.nextButton = this.addRenderableWidget(new BookButton(
-                bookX + BOOK_WIDTH - 46, navigationY, 28, 18,
-                Component.literal("→"), button -> changeSpread(1), COVER
-        ));
-
-        updateButtons();
-    }
-
-    @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.hoveredStack = ItemStack.EMPTY;
-        super.renderBackground(graphics, mouseX, mouseY, partialTick);
-        int localMouseX = (int) (mouseX / this.layoutScale);
-        int localMouseY = (int) (mouseY / this.layoutScale);
-        graphics.pose().pushPose();
-        graphics.pose().scale(this.layoutScale, this.layoutScale, 1.0f);
-        renderBook(graphics, localMouseX, localMouseY);
-        for (var renderable : this.renderables) renderable.render(graphics, localMouseX, localMouseY, partialTick);
-        graphics.pose().popPose();
-        if (!this.hoveredStack.isEmpty()) {
-            graphics.renderTooltip(this.font, this.hoveredStack, mouseX, mouseY);
-        }
-    }
-
-    private void renderBook(GuiGraphics graphics, int mouseX, int mouseY) {
-        int bookX = (int) (this.width / this.layoutScale - BOOK_WIDTH) / 2;
-        int bookY = (int) (this.height / this.layoutScale - BOOK_HEIGHT) / 2;
-        drawBook(graphics, bookX, bookY);
-
-        int leftPageIndex = this.spreadIndex * 2;
-        drawPage(
-                graphics,
-                GuideContent.PAGES.get(leftPageIndex),
-                bookX + LEFT_PAGE_OFFSET,
-                bookY + PAGE_TOP_OFFSET,
-                mouseX,
-                mouseY
-        );
-
-        int rightPageIndex = leftPageIndex + 1;
-        if (rightPageIndex < GuideContent.PAGES.size()) {
-            drawPage(
-                    graphics,
-                    GuideContent.PAGES.get(rightPageIndex),
-                    bookX + RIGHT_PAGE_OFFSET,
-                    bookY + PAGE_TOP_OFFSET,
-                    mouseX,
-                    mouseY
-            );
-        }
-
-        drawPageNumbers(graphics, bookX, bookY, leftPageIndex, rightPageIndex);
-    }
-
-    private void drawBook(GuiGraphics graphics, int x, int y) {
-        graphics.fill(x + 5, y + 8, x + BOOK_WIDTH + 5, y + BOOK_HEIGHT + 4, 0x66000000);
-
-        graphics.fill(x + 4, y + 3, x + BOOK_WIDTH - 4, y + BOOK_HEIGHT - 3, COVER_DARK);
-        graphics.fill(x, y + 9, x + BOOK_WIDTH, y + BOOK_HEIGHT - 9, COVER_DARK);
-        graphics.fill(x + 4, y + 7, x + BOOK_WIDTH - 4, y + BOOK_HEIGHT - 7, COVER);
-        graphics.fill(x + 8, y + 10, x + BOOK_WIDTH - 8, y + 14, COVER_LIGHT);
-
-        drawPaper(graphics, x + LEFT_PAGE_OFFSET, y + PAGE_TOP_OFFSET, false);
-        drawPaper(graphics, x + RIGHT_PAGE_OFFSET, y + PAGE_TOP_OFFSET, true);
-
-        int spineX = x + BOOK_WIDTH / 2;
-        graphics.fill(spineX - 8, y + 13, spineX + 8, y + BOOK_HEIGHT - 17, PAGE_SHADOW);
-        graphics.fill(spineX - 5, y + 15, spineX, y + BOOK_HEIGHT - 18, 0xFFAD9A65);
-        graphics.fill(spineX, y + 15, spineX + 5, y + BOOK_HEIGHT - 18, 0xFFE7D9A4);
-        graphics.fill(spineX - 1, y + 16, spineX + 1, y + BOOK_HEIGHT - 18, 0x886B4B25);
-    }
-
-    private void drawPaper(GuiGraphics graphics, int x, int y, boolean right) {
-        graphics.fill(x - 3, y + 3, x + PAGE_WIDTH + 3, y + PAGE_HEIGHT + 3, PAGE_SHADOW);
-        graphics.fill(x, y, x + PAGE_WIDTH, y + PAGE_HEIGHT, PAGE);
-        graphics.fill(x + 3, y + 2, x + PAGE_WIDTH - 3, y + 4, PAGE_LIGHT);
-
-        int edgeX = right ? x + PAGE_WIDTH - 3 : x;
-        graphics.fill(edgeX, y + 5, edgeX + 3, y + PAGE_HEIGHT - 4, 0x55A88A50);
-        for (int line = 0; line < 6; line++) {
-            int lineY = y + 28 + line * 25;
-            graphics.fill(x + 5, lineY, x + PAGE_WIDTH - 5, lineY + 1, 0x0E76542F);
-        }
-    }
-
-    private void drawPage(
-            GuiGraphics graphics,
-            GuidePage page,
-            int x,
-            int y,
-            int mouseX,
-            int mouseY
-    ) {
-        graphics.drawCenteredString(
-                this.font,
-                page.title().copy().withStyle(ChatFormatting.BOLD),
-                x + PAGE_WIDTH / 2,
-                y + 8,
-                INK
-        );
-        graphics.fill(x + 18, y + 20, x + PAGE_WIDTH - 18, y + 21, GOLD);
-
-        switch (page.style()) {
-            case TEXT -> drawTextPage(graphics, page, x, y, mouseX, mouseY);
-            case FLOW -> drawFlowPage(graphics, page, x, y, mouseX, mouseY);
-            case GRID -> drawGridPage(graphics, page, x, y, mouseX, mouseY);
-            case INDEX -> drawIndexPage(graphics, page, x, y, mouseX, mouseY);
-            case STAGES -> drawStagesPage(graphics, page, x, y);
-        }
-    }
-
-    private void drawTextPage(
-            GuiGraphics graphics,
-            GuidePage page,
-            int x,
-            int y,
-            int mouseX,
-            int mouseY
-    ) {
-        if (!page.icons().isEmpty()) {
-            int iconX = x + PAGE_WIDTH / 2 - 8;
-            drawItemSlot(graphics, page.icons().getFirst(), iconX, y + 29, mouseX, mouseY);
-        }
-        drawWrappedLines(
-                graphics,
-                page.lines(),
-                x + 10,
-                y + 57,
-                PAGE_WIDTH - 20,
-                10,
-                y + PAGE_HEIGHT - 24
-        );
-    }
-
-    private void drawFlowPage(
-            GuiGraphics graphics,
-            GuidePage page,
-            int x,
-            int y,
-            int mouseX,
-            int mouseY
-    ) {
-        int count = page.icons().size();
-        int spacing = count > 5 ? 22 : 28;
-        int rowWidth = (count - 1) * spacing + 16;
-        int iconX = x + (PAGE_WIDTH - rowWidth) / 2;
-        int iconY = y + 31;
-
-        for (int index = 0; index < count; index++) {
-            int currentX = iconX + index * spacing;
-            drawItemSlot(graphics, page.icons().get(index), currentX, iconY, mouseX, mouseY);
-            if (index < count - 1) {
-                graphics.drawString(this.font, "›", currentX + 17, iconY + 4, INK_MUTED, false);
-            }
-        }
-
-        drawWrappedLines(
-                graphics,
-                page.lines(),
-                x + 10,
-                y + 61,
-                PAGE_WIDTH - 20,
-                10,
-                y + PAGE_HEIGHT - 24
-        );
-    }
-
-    private void drawGridPage(
-            GuiGraphics graphics,
-            GuidePage page,
-            int x,
-            int y,
-            int mouseX,
-            int mouseY
-    ) {
-        int columns = page.icons().size() <= 4 ? 2 : 3;
-        int cardWidth = columns == 2 ? 62 : 44;
-        int gridWidth = columns * cardWidth;
-        int startX = x + (PAGE_WIDTH - gridWidth) / 2;
-        int startY = y + 29;
-        int rows = (page.icons().size() + columns - 1) / columns;
-
-        for (int index = 0; index < page.icons().size(); index++) {
-            int column = index % columns;
-            int row = index / columns;
-            int cardX = startX + column * cardWidth;
-            int cardY = startY + row * 33;
-            drawItemSlot(graphics, page.icons().get(index), cardX + (cardWidth - 20) / 2, cardY, mouseX, mouseY);
-
-            if (index < page.captions().size()) {
-                Component caption = page.captions().get(index);
-                String shortened = this.font.plainSubstrByWidth(caption.getString(), cardWidth - 2);
-                graphics.drawCenteredString(
-                        this.font,
-                        shortened,
-                        cardX + cardWidth / 2,
-                        cardY + 21,
-                        INK_MUTED
-                );
-            }
-        }
-
-        int textY = startY + rows * 33 + 2;
-        drawWrappedLines(
-                graphics,
-                page.lines(),
-                x + 10,
-                textY,
-                PAGE_WIDTH - 20,
-                9,
-                y + PAGE_HEIGHT - 24
-        );
-    }
-
-    private void drawIndexPage(
-            GuiGraphics graphics,
-            GuidePage page,
-            int x,
-            int y,
-            int mouseX,
-            int mouseY
-    ) {
-        int startX = x + 18;
-        int startY = y + 34;
-        for (int index = 0; index < page.icons().size(); index++) {
-            int column = index % 2;
-            int row = index / 2;
-            int cardX = startX + column * 62;
-            int cardY = startY + row * 54;
-
-            graphics.fill(cardX - 3, cardY - 3, cardX + 47, cardY + 41, 0x5576542F);
-            graphics.fill(cardX - 2, cardY - 2, cardX + 46, cardY + 40, SLOT);
-            drawItemSlot(graphics, page.icons().get(index), cardX + 14, cardY + 2, mouseX, mouseY);
-            graphics.drawCenteredString(
-                    this.font,
-                    page.captions().get(index),
-                    cardX + 22,
-                    cardY + 25,
-                    INK
-            );
-        }
-
-        graphics.drawCenteredString(
-                this.font,
-                Component.translatable("guide.hookahmod.index_hint").withStyle(ChatFormatting.ITALIC),
-                x + PAGE_WIDTH / 2,
-                y + 151,
-                INK_MUTED
-        );
-    }
-
-    private void drawStagesPage(GuiGraphics graphics, GuidePage page, int x, int y) {
-        int[] colors = {0xFF7BA36A, 0xFF91B85C, 0xFFD0A443, 0xFF9B5CAA, 0xFF9E3D3D};
-        int startY = y + 30;
-
-        for (int index = 0; index < page.lines().size(); index++) {
-            int stageY = startY + index * 22;
-            graphics.fill(x + 15, stageY, x + 29, stageY + 14, 0x6632190B);
-            graphics.fill(x + 17, stageY + 2, x + 27, stageY + 12, colors[index]);
-            graphics.drawString(this.font, page.lines().get(index), x + 36, stageY + 3, INK, false);
-            if (index < page.lines().size() - 1) {
-                graphics.fill(x + 21, stageY + 15, x + 23, stageY + 21, INK_MUTED);
-            }
-        }
-
-        graphics.drawCenteredString(
-                this.font,
-                Component.translatable("guide.hookahmod.overdose_warning1").withStyle(ChatFormatting.DARK_RED),
-                x + PAGE_WIDTH / 2,
-                y + 145,
-                0xFF8B2525
-        );
-        graphics.drawCenteredString(
-                this.font,
-                Component.translatable("guide.hookahmod.overdose_warning2").withStyle(ChatFormatting.DARK_RED),
-                x + PAGE_WIDTH / 2,
-                y + 154,
-                0xFF8B2525
-        );
-    }
-
-    private void drawItemSlot(
-            GuiGraphics graphics,
-            ItemStack stack,
-            int x,
-            int y,
-            int mouseX,
-            int mouseY
-    ) {
-        graphics.fill(x - 2, y - 2, x + 18, y + 18, 0x6676542F);
-        graphics.fill(x - 1, y - 1, x + 17, y + 17, SLOT);
-        graphics.renderItem(stack, x, y);
-
-        if (mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 16) {
-            graphics.fill(x - 1, y - 1, x + 17, y + 17, 0x55FFFFFF);
-            this.hoveredStack = stack;
-        }
-    }
-
-    private void drawWrappedLines(
-            GuiGraphics graphics,
-            List<Component> lines,
-            int x,
-            int startY,
-            int width,
-            int lineHeight,
-            int maxY
-    ) {
-        int y = startY;
-        for (Component component : lines) {
-            if (component.getString().isEmpty()) {
-                y += lineHeight / 2;
-                if (y >= maxY) {
-                    return;
+        long start = System.nanoTime();
+        try {
+            scale = Math.min(1F, Math.min(width / (float) BOOK_W, height / (float) (BOOK_H + TAB_RISE + 2)));
+            bookX = (int) Math.floor((width / scale - BOOK_W) / 2);
+            bookY = TAB_RISE + (int) Math.floor((height / scale - BOOK_H - TAB_RISE) / 2);
+            leaves.clear();
+            starts.clear();
+            buttons.clear();
+            for (Chapter chapter : Chapter.values()) {
+                starts.put(chapter, leaves.size() / 2);
+                for (Page page : GuideContent.pages(chapter)) {
+                    if (page.kind() == Kind.CONTENTS) contentsLeaf = leaves.size();
+                    layOutPage(chapter, page);
                 }
-                continue;
+                // A chapter tab always opens on a left-hand page, including with larger resource-pack fonts.
+                if (leaves.size() % 2 != 0) leaves.add(new Leaf(chapter, null, false, List.of(), 0));
             }
-            for (FormattedCharSequence line : this.font.split(component, width)) {
-                if (y + lineHeight > maxY) {
-                    return;
+
+            spread = Math.clamp(spread, 0, leaves.size() / 2 - 1);
+            createControls();
+            updateControls();
+            HookahMod.LOGGER.info("Guidebook ready reading={} player={} language={} viewport={}x{} scale={} spreads={} texture={} elapsedMs={}",
+                    readingId, minecraft.player == null ? "menu" : minecraft.player.getUUID(),
+                    minecraft.getLanguageManager().getSelected(), width, height, scale, leaves.size() / 2,
+                    PAPER, elapsed(start));
+        } catch (RuntimeException failure) {
+            HookahMod.LOGGER.error("Guidebook layout failed reading={} viewport={}x{} spread={}", readingId, width, height, spread, failure);
+            throw failure;
+        }
+    }
+
+    private void layOutPage(Chapter chapter, Page page) {
+        int firstLeaf = leaves.size();
+        boolean illustration = page.kind() == Kind.INTRO;
+        int y = illustration ? INTRO_TOP : TEXT_TOP;
+        List<Paragraph> paragraphs = new ArrayList<>();
+        for (var entry : page.entries()) {
+            int indent = entry.icon().isEmpty() ? 0 : ICON_INDENT;
+            List<FormattedCharSequence> lines = font.split(entry.text(), PAGE_W - indent);
+            for (int first = 0; first < lines.size();) {
+                int remaining = lines.size() - first;
+                int iconHeight = entry.icon().isEmpty() ? 0 : 16;
+                if (!paragraphs.isEmpty() && y + Math.max(iconHeight, textHeight(remaining)) > TEXT_END) {
+                    finishLeaf(chapter, page, illustration, paragraphs, y - MIN_ENTRY_GAP);
+                    paragraphs.clear();
+                    illustration = false;
+                    y = TEXT_TOP;
                 }
-                graphics.drawString(this.font, line, x, y, INK, false);
-                y += lineHeight;
+                int count = Math.min(remaining, 1 + (TEXT_END - y - font.lineHeight) / LEADING);
+                int height = Math.max(iconHeight, textHeight(count));
+                paragraphs.add(new Paragraph(entry.icon(), height, List.copyOf(lines.subList(first, first + count))));
+                y += height + MIN_ENTRY_GAP;
+                first += count;
             }
         }
+        finishLeaf(chapter, page, illustration, paragraphs, y - MIN_ENTRY_GAP);
+        HookahMod.LOGGER.debug("Guidebook typeset reading={} chapter={} page={} entries={} leaves={}",
+                readingId, chapter, page.key(), page.entries().size(), leaves.size() - firstLeaf);
     }
 
-    private void drawPageNumbers(
-            GuiGraphics graphics,
-            int bookX,
-            int bookY,
-            int leftPageIndex,
-            int rightPageIndex
-    ) {
-        int numberY = bookY + PAGE_TOP_OFFSET + PAGE_HEIGHT - 12;
-        graphics.drawCenteredString(
-                this.font,
-                String.valueOf(leftPageIndex + 1),
-                bookX + LEFT_PAGE_OFFSET + PAGE_WIDTH / 2,
-                numberY,
-                INK_MUTED
-        );
-        if (rightPageIndex < GuideContent.PAGES.size()) {
-            graphics.drawCenteredString(
-                    this.font,
-                    String.valueOf(rightPageIndex + 1),
-                    bookX + RIGHT_PAGE_OFFSET + PAGE_WIDTH / 2,
-                    numberY,
-                    INK_MUTED
-            );
+    private void finishLeaf(Chapter chapter, Page page, boolean illustration, List<Paragraph> paragraphs, int bottom) {
+        int breaks = paragraphs.size() - 1;
+        int gap = MIN_ENTRY_GAP;
+        if (breaks > 0) {
+            // Use spare paper for breathing room once all entries on this leaf have been measured.
+            gap = Math.min(MAX_ENTRY_GAP, MIN_ENTRY_GAP + (TEXT_END - bottom) / breaks);
         }
+        leaves.add(new Leaf(chapter, page, illustration, List.copyOf(paragraphs), gap));
+        HookahMod.LOGGER.debug("Guidebook leaf spaced reading={} page={} entries={} rules={} gapPx={}",
+                readingId, page.key(), paragraphs.size(), Math.max(0, breaks), gap);
     }
 
-    private void jumpToChapter(Chapter chapter) {
-        setSpread(chapter.firstSpread());
+    private int textHeight(int lines) {
+        return font.lineHeight + (lines - 1) * LEADING;
     }
 
-    private void changeSpread(int direction) {
-        setSpread(this.spreadIndex + direction);
-    }
-
-    private void setSpread(int spread) {
-        int maxSpread = (GuideContent.PAGES.size() - 1) / 2;
-        this.spreadIndex = Math.max(0, Math.min(spread, maxSpread));
-        updateButtons();
-    }
-
-    private void updateButtons() {
-        if (this.previousButton != null) {
-            this.previousButton.active = this.spreadIndex > 0;
-        }
-        if (this.nextButton != null) {
-            this.nextButton.active = this.spreadIndex < (GuideContent.PAGES.size() - 1) / 2;
-        }
-        if (this.contentsButton != null) {
-            this.contentsButton.active = this.spreadIndex != 0;
-        }
-
-        Chapter current = GuideContent.CHAPTERS.getFirst();
-        for (Chapter chapter : GuideContent.CHAPTERS) {
-            if (chapter.firstSpread() <= this.spreadIndex) {
-                current = chapter;
+    private void createControls() {
+        int tab = 0;
+        int row = 0;
+        int indexX = bookX + (contentsLeaf % 2 == 0 ? LEFT : RIGHT);
+        for (Chapter chapter : Chapter.values()) {
+            add(Control.TAB, chapter, bookX + 12 + tab++ * 60, bookY - TAB_RISE, 56, 15, chapter.label);
+            if (chapter != Chapter.OVERVIEW) {
+                Component label = Component.translatable(GuideContent.PREFIX + "index_entry", chapter.contentsLabel, starts.get(chapter) * 2 + 1);
+                add(Control.INDEX, chapter, indexX, bookY + TEXT_TOP + row++ * 27, PAGE_W, 24, label);
             }
         }
-        for (int index = 0; index < this.chapterButtons.size(); index++) {
-            BookButton button = this.chapterButtons.get(index);
-            boolean selected = GuideContent.CHAPTERS.get(index) == current;
-            button.setSelected(selected);
-            button.active = !selected;
+        add(Control.PREVIOUS, null, bookX + LEFT, bookY + 159, 21, 15, key("previous"));
+        add(Control.NEXT, null, bookX + RIGHT + PAGE_W - 21, bookY + 159, 21, 15, key("next"));
+        add(Control.CONTENTS, null, bookX + 93, bookY + 159, 57, 15, key("contents_button"));
+    }
+
+    private static Component key(String suffix) {
+        return Component.translatable(GuideContent.PREFIX + suffix);
+    }
+
+    private void add(Control type, Chapter chapter, int x, int y, int w, int h, Component label) {
+        buttons.add(addRenderableWidget(new BookButton(type, chapter, x, y, w, h, label)));
+    }
+
+    private void activate(Control type, Chapter chapter) {
+        int target = switch (type) {
+            case TAB, INDEX -> starts.get(chapter);
+            case PREVIOUS -> spread - 1;
+            case NEXT -> spread + 1;
+            case CONTENTS -> contentsLeaf / 2;
+        };
+        turnTo(target, type.name());
+    }
+
+    private void turnTo(int target, String input) {
+        long start = System.nanoTime();
+        int next = Math.clamp(target, 0, leaves.size() / 2 - 1);
+        if (next == spread) {
+            HookahMod.LOGGER.debug("Guidebook at page boundary reading={} input={} requested={} spread={}", readingId, input, target, spread);
+            return;
+        }
+        int previous = spread;
+        spread = next;
+        hovered = ItemStack.EMPTY;
+        updateControls();
+        HookahMod.LOGGER.info("Guidebook turned reading={} input={} fromPage={} toPage={} chapter={} elapsedMs={}",
+                readingId, input, previous * 2 + 1, spread * 2 + 1, leaves.get(spread * 2).chapter(), elapsed(start));
+    }
+
+    private void updateControls() {
+        boolean atContents = spread == contentsLeaf / 2;
+        for (BookButton button : buttons) {
+            button.visible = switch (button.type) {
+                case INDEX -> atContents;
+                case CONTENTS -> !atContents;
+                default -> true;
+            };
+            button.active = button.visible && switch (button.type) {
+                case PREVIOUS -> spread > 0;
+                case NEXT -> spread + 1 < leaves.size() / 2;
+                case TAB -> spread != starts.get(button.chapter);
+                default -> true;
+            };
+            if (!button.active && getFocused() == button) setFocused(null);
         }
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        return super.mouseClicked(mouseX / this.layoutScale, mouseY / this.layoutScale, button);
+    public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        super.renderBackground(g, mouseX, mouseY, delta);
+        hovered = ItemStack.EMPTY;
+        int mx = (int) Math.floor(mouseX / scale), my = (int) Math.floor(mouseY / scale);
+        g.pose().pushPose();
+        g.pose().scale(scale, scale, 1F);
+        for (BookButton button : buttons) if (button.type == Control.TAB) button.render(g, mx, my, delta);
+        g.blit(PAPER, bookX, bookY, 0, 0, BOOK_W, BOOK_H, BOOK_W, SHEET_H);
+        drawLeaf(g, spread * 2, bookX + LEFT, mx, my);
+        drawLeaf(g, spread * 2 + 1, bookX + RIGHT, mx, my);
+        for (BookButton button : buttons) if (button.type != Control.TAB) button.render(g, mx, my, delta);
+        g.pose().popPose();
+        if (!hovered.isEmpty()) g.renderTooltip(font, hovered, mouseX, mouseY);
+    }
+
+    private void drawLeaf(GuiGraphics g, int index, int x, int mx, int my) {
+        Leaf leaf = leaves.get(index);
+        if (leaf.page() == null) return;
+        int centre = x + PAGE_W / 2;
+        var title = font.split(leaf.page().title().copy().withStyle(ChatFormatting.BOLD), PAGE_W);
+        int titleY = bookY + 22 - (title.size() - 1) * LEADING;
+        for (var line : title) {
+            g.drawString(font, line, centre - font.width(line) / 2, titleY, GREEN, false);
+            titleY += LEADING;
+        }
+        if (leaf.frontispiece()) {
+            g.blit(PAPER, centre - PLATE_W / 2, bookY + 43, 0, PLATE_Y, PLATE_W, PLATE_H, BOOK_W, SHEET_H);
+        }
+        if (leaf.page().kind() == Kind.CONTENTS) {
+            Component hint = key("index_hint");
+            g.drawString(font, hint, centre - font.width(hint) / 2, bookY + 151, MUTED, false);
+        }
+        int top = bookY + (leaf.frontispiece() ? INTRO_TOP : TEXT_TOP);
+        for (int i = 0; i < leaf.paragraphs().size(); i++) {
+            Paragraph paragraph = leaf.paragraphs().get(i);
+            if (i > 0) {
+                int ruleY = top - (leaf.entryGap() + 1) / 2;
+                g.blit(PAPER, x + (PAGE_W - RULE_W) / 2, ruleY, RULE_U, RULE_V, RULE_W, 1, BOOK_W, SHEET_H);
+            }
+            int y = top;
+            int textX = x;
+            if (!paragraph.icon().isEmpty()) {
+                drawItem(g, paragraph.icon(), x, y, mx, my);
+                textX += ICON_INDENT;
+            }
+            for (var line : paragraph.lines()) {
+                g.drawString(font, line, textX, y, INK, false);
+                y += LEADING;
+            }
+            top += paragraph.height() + leaf.entryGap();
+        }
+        String number = Integer.toString(index + 1);
+        int folioX = index % 2 == 0 ? x + 23 : x + PAGE_W - 23 - font.width(number);
+        g.drawString(font, number, folioX, bookY + 163, MUTED, false);
+    }
+
+    private void drawItem(GuiGraphics g, ItemStack stack, int x, int y, int mx, int my) {
+        g.renderItem(stack, x, y);
+        if (mx >= x && mx < x + 16 && my >= y && my < y + 16) hovered = stack;
+    }
+
+    private final class BookButton extends Button {
+        private final Control type;
+        private final Chapter chapter;
+        private final String folio;
+        private final List<FormattedCharSequence> indexLines;
+
+        private BookButton(Control type, Chapter chapter, int x, int y, int w, int h, Component label) {
+            super(x, y, w, h, label, button -> activate(type, chapter), DEFAULT_NARRATION);
+            this.type = type;
+            this.chapter = chapter;
+            folio = type == Control.INDEX ? Integer.toString(starts.get(chapter) * 2 + 1) : "";
+            indexLines = type == Control.INDEX ? font.split(chapter.contentsLabel, w - 30 - font.width(folio)) : List.of();
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mx, int my, float delta) {
+            int x = getX(), y = getY(), w = getWidth(), h = getHeight();
+            boolean hot = active && isHoveredOrFocused();
+            if (type == Control.TAB) {
+                boolean current = leaves.get(spread * 2).chapter() == chapter;
+                int face = current ? GREEN : hot ? 0xFFEBD7AA : 0xFFD8C296;
+                // The cloth extends under the paper. Only the exposed tab accepts clicks.
+                g.fill(x + 2, y, x + w - 2, y + h + 6, 0xFF293A30);
+                g.fill(x, y + 2, x + w, y + h + 6, 0xFF293A30);
+                g.fill(x + 1, y + 2, x + w - 1, y + h + 6, face);
+                g.fill(x + 3, y + 1, x + w - 3, y + 2, hot ? PALE : GOLD);
+                centre(g, getMessage(), x + w / 2, y + 5, current ? PALE : INK);
+            } else if (type == Control.INDEX) {
+                if (hot) g.fill(x, y, x + w, y + h, 0x252A674D);
+                drawItem(g, chapter.icon, x + 2, y + 3, mx, my);
+                int labelX = x + 23;
+                int labelY = y + (h - textHeight(indexLines.size())) / 2;
+                for (var line : indexLines) {
+                    g.drawString(font, line, labelX, labelY, hot ? GREEN : INK, false);
+                    labelY += LEADING;
+                }
+                int lastLineY = labelY - LEADING;
+                int numberX = x + w - 3 - font.width(folio);
+                for (int px = labelX + font.width(indexLines.getLast()) + 5; px < numberX - 3; px += 4) {
+                    g.fill(px, lastLineY + 6, px + 1, lastLineY + 7, GOLD);
+                }
+                g.drawString(font, folio, numberX, lastLineY, MUTED, false);
+                g.fill(x + 2, y + h - 1, x + w - 2, y + h, 0x345C513A);
+            } else if (type == Control.CONTENTS) {
+                centre(g, getMessage(), x + w / 2, y + 4, hot ? GREEN : MUTED);
+                if (hot) g.fill(x + 4, y + h - 1, x + w - 4, y + h, GOLD);
+            } else {
+                int direction = type == Control.NEXT ? 1 : -1;
+                int cx = x + w / 2, cy = y + h / 2;
+                int colour = !active ? 0xFFB7A786 : hot ? GREEN : MUTED;
+                g.fill(cx - 5, cy, cx + 6, cy + 2, colour);
+                for (int step = 0; step < 4; step++) {
+                    int px = cx + (2 + step) * direction;
+                    g.fill(px, cy - 3 + step, px + 1, cy + 5 - step, colour);
+                }
+            }
+        }
+
+        private void centre(GuiGraphics g, Component text, int x, int y, int colour) {
+            g.drawString(font, text, x - font.width(text) / 2, y, colour, false);
+        }
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        return super.mouseReleased(mouseX / this.layoutScale, mouseY / this.layoutScale, button);
+    public boolean mouseClicked(double x, double y, int button) {
+        return super.mouseClicked(x / scale, y / scale, button);
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        return super.mouseDragged(mouseX / this.layoutScale, mouseY / this.layoutScale, button,
-                dragX / this.layoutScale, dragY / this.layoutScale);
+    public boolean mouseReleased(double x, double y, int button) {
+        return super.mouseReleased(x / scale, y / scale, button);
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (scrollY != 0.0D) {
-            changeSpread(scrollY < 0.0D ? 1 : -1);
+    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        return super.mouseDragged(x / scale, y / scale, button, dx / scale, dy / scale);
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        if (dy == 0) return super.mouseScrolled(x / scale, y / scale, dx, dy);
+        turnTo(spread + (dy < 0 ? 1 : -1), "wheel");
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT) {
+            turnTo(spread + (key == GLFW.GLFW_KEY_LEFT ? -1 : 1), "arrow");
             return true;
         }
-        return super.mouseScrolled(mouseX / this.layoutScale, mouseY / this.layoutScale, scrollX, scrollY);
-    }
-
-    @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == 263) {
-            changeSpread(-1);
-            return true;
-        }
-        if (keyCode == 262) {
-            changeSpread(1);
-            return true;
-        }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(key, scanCode, modifiers);
     }
 
     @Override
@@ -518,77 +357,12 @@ public class GuideScreen extends Screen {
     }
 
     @Override
-    public void onClose() {
-        super.onClose();
+    public void removed() {
+        HookahMod.LOGGER.info("Guidebook closed reading={} lastPage={} elapsedMs={}", readingId, spread * 2 + 1, elapsed(openedAt));
+        super.removed();
     }
 
-    private static final class BookButton extends Button {
-        private final int accentColor;
-        private boolean selected;
-
-        private BookButton(
-                int x,
-                int y,
-                int width,
-                int height,
-                Component message,
-                OnPress onPress,
-                int accentColor
-        ) {
-            super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
-            this.accentColor = accentColor;
-        }
-
-        private void setSelected(boolean selected) {
-            this.selected = selected;
-        }
-
-        @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            int background;
-            if (this.selected) {
-                background = this.accentColor;
-            } else if (!this.active) {
-                background = 0xFF6A5436;
-            } else if (this.isHovered()) {
-                background = 0xFFC58B43;
-            } else {
-                background = 0xFFE0C98D;
-            }
-
-            graphics.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), COVER_DARK);
-            graphics.fill(
-                    getX() + 1,
-                    getY() + 1,
-                    getX() + getWidth() - 1,
-                    getY() + getHeight() - 1,
-                    background
-            );
-            graphics.fill(
-                    getX() + 2,
-                    getY() + 2,
-                    getX() + getWidth() - 2,
-                    getY() + 3,
-                    0x55FFFFFF
-            );
-
-            int textColor = this.selected ? 0xFFFFFFFF : (this.active ? INK : 0xFFB8A882);
-            graphics.drawCenteredString(
-                    MinecraftHolder.font(),
-                    getMessage(),
-                    getX() + getWidth() / 2,
-                    getY() + (getHeight() - 8) / 2,
-                    textColor
-            );
-        }
-    }
-
-    private static final class MinecraftHolder {
-        private MinecraftHolder() {
-        }
-
-        private static net.minecraft.client.gui.Font font() {
-            return net.minecraft.client.Minecraft.getInstance().font;
-        }
+    private static long elapsed(long start) {
+        return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
     }
 }

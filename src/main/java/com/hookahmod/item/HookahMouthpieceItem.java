@@ -1,5 +1,6 @@
 package com.hookahmod.item;
 
+import com.hookahmod.HookahMod;
 import com.hookahmod.block.HookahBlockEntity;
 import com.hookahmod.config.HookahConfig;
 import com.hookahmod.event.ActiveSessions;
@@ -73,6 +74,10 @@ public class HookahMouthpieceItem extends Item implements GeoItem {
     @Override
     public int getUseDuration(ItemStack stack, LivingEntity entity) { return MAX_CHARGE_TICKS; }
 
+    public static float drawCharge(int heldTicks) {
+        return Math.clamp(heldTicks, 0, MAX_CHARGE_TICKS) / (float) MAX_CHARGE_TICKS;
+    }
+
     private void triggerMouthpieceAnimation(Level level, Player player, ItemStack stack, String triggerName) {
         if (level instanceof ServerLevel serverLevel) {
             long animId = GeoItem.getOrAssignId(stack, serverLevel);
@@ -84,20 +89,14 @@ public class HookahMouthpieceItem extends Item implements GeoItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
-        if (!isClaimedBy(player, level)) {
+        DrawBlocker blocker = drawBlocker(player, level);
+        if (blocker != null) {
             if (!level.isClientSide) {
-                player.displayClientMessage(Component.translatable("message.hookahmod.claim_first"), true);
+                HookahMod.LOGGER.debug("Mouthpiece draw refused player={} hand={} tick={} reason={}",
+                        player.getUUID(), hand, level.getGameTime(), blocker);
+                player.displayClientMessage(Component.translatable(blocker.messageKey), true);
             }
             return InteractionResultHolder.fail(held);
-        }
-        if (!level.isClientSide) {
-            HookahHost host = claimedHost(player, level);
-            if (host == null) return InteractionResultHolder.fail(held);
-            DrawBlocker blocker = blocker(host, player);
-            if (blocker != null) {
-                player.displayClientMessage(Component.translatable(blocker.messageKey), true);
-                return InteractionResultHolder.fail(held);
-            }
         }
         startSmoking(level, player, hand);
         return InteractionResultHolder.consume(held);
@@ -106,21 +105,27 @@ public class HookahMouthpieceItem extends Item implements GeoItem {
     public void startSmoking(Level level, Player player, InteractionHand hand) {
         triggerMouthpieceAnimation(level, player, player.getItemInHand(hand), "smoking");
         player.startUsingItem(hand);
+        if (!level.isClientSide) {
+            HookahMod.LOGGER.debug("Mouthpiece draw player={} hand={} startTick={} active={} minimumTicks={} fullTicks={}",
+                    player.getUUID(), hand, level.getGameTime(), player.isUsingItem(), HookahConfig.minimumChargeTicks, MAX_CHARGE_TICKS);
+        }
     }
 
     // ── While holding ───────────────────────────────────────────────
     @Override
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remainingTicks) {
         if (!(entity instanceof Player player)) return;
-        if (level.isClientSide || remainingTicks % 5 != 0) return;
-
-        HookahHost host = claimedHost(player, level);
-        DrawBlocker blocker = host == null ? DrawBlocker.OUT_OF_REACH : blocker(host, player);
+        // Only the local smoker receives a client-side copy of their session.
+        if (remainingTicks % 5 != 0 || (level.isClientSide && !player.isLocalPlayer())) return;
+        DrawBlocker blocker = drawBlocker(player, level);
         if (blocker == null) return;
 
-        // Walking out of reach speaks for itself; an empty bowl does not.
-        if (blocker.announceWhileDrawing) {
-            player.displayClientMessage(Component.translatable(blocker.messageKey), true);
+        if (!level.isClientSide) {
+            HookahMod.LOGGER.debug("Mouthpiece draw interrupted player={} startTick={} remainingTicks={} reason={}",
+                    player.getUUID(), level.getGameTime() - player.getTicksUsingItem(), remainingTicks, blocker);
+            if (blocker.announceWhileDrawing) {
+                player.displayClientMessage(Component.translatable(blocker.messageKey), true);
+            }
         }
         triggerMouthpieceAnimation(level, player, stack, "return");
         player.stopUsingItem();
@@ -128,12 +133,16 @@ public class HookahMouthpieceItem extends Item implements GeoItem {
 
     // ── Released early: exhale based on charge ───────────────────────
     @Override
-    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeCharged) {
+    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remainingTicks) {
         if (!(entity instanceof Player player)) return;
         triggerMouthpieceAnimation(level, player, stack, "return");
-        int held = MAX_CHARGE_TICKS - timeCharged;
+        int held = MAX_CHARGE_TICKS - remainingTicks;
+        float charge = drawCharge(held);
+        if (!level.isClientSide) {
+            HookahMod.LOGGER.debug("Mouthpiece released player={} startTick={} heldTicks={} minimumTicks={} charge={}",
+                    player.getUUID(), level.getGameTime() - held, held, HookahConfig.minimumChargeTicks, charge);
+        }
         if (held < HookahConfig.minimumChargeTicks) return;
-        float charge = Math.min(held, MAX_CHARGE_TICKS) / (float) MAX_CHARGE_TICKS;
         exhale(player, level, charge);
     }
 
@@ -141,6 +150,10 @@ public class HookahMouthpieceItem extends Item implements GeoItem {
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         if (entity instanceof Player player) {
+            if (!level.isClientSide) {
+                HookahMod.LOGGER.debug("Mouthpiece reached full draw player={} startTick={} heldTicks={}",
+                        player.getUUID(), level.getGameTime() - MAX_CHARGE_TICKS, MAX_CHARGE_TICKS);
+            }
             exhale(player, level, 1.0f);
             triggerMouthpieceAnimation(level, player, stack, "return");
         }
@@ -207,20 +220,24 @@ public class HookahMouthpieceItem extends Item implements GeoItem {
         return null;
     }
 
-    private static boolean isClaimedBy(Player player, Level level) {
-        ActiveSessions sessions = ActiveSessions.of(level);
-        return sessions.get(player.getUUID()) != null || sessions.getWornWearer(player.getUUID()) != null;
-    }
-
-    /** What stops the draw, or null when it may go on. */
+    /** Use the same hose and inventory checks for prediction and server-side use. */
     @Nullable
-    private static DrawBlocker blocker(HookahHost host, Player player) {
-        if (!host.inRange(player)) return DrawBlocker.OUT_OF_REACH;
-        if (!host.hasAllConsumables()) return DrawBlocker.EMPTY_BOWL;
-        return null;
+    private static DrawBlocker drawBlocker(Player player, Level level) {
+        ActiveSessions sessions = ActiveSessions.of(level);
+        if (sessions.get(player.getUUID()) != null) {
+            HookahBlockEntity block = findClaimedHookah(player, level);
+            if (block == null || !block.inRange(player)) return DrawBlocker.OUT_OF_REACH;
+            return block.hasAllConsumables() ? null : DrawBlocker.EMPTY_BOWL;
+        }
+        if (sessions.getWornWearer(player.getUUID()) == null) return DrawBlocker.CLAIM_FIRST;
+        Player wearer = WornHookah.findClaimedWearer(player, level);
+        ItemStack worn = WornHookah.findClaimedStack(player, level);
+        if (wearer == null || !WornHookah.isUserInRange(player, wearer, worn)) return DrawBlocker.OUT_OF_REACH;
+        return WornHookah.hasAllConsumables(worn) ? null : DrawBlocker.EMPTY_BOWL;
     }
 
     private enum DrawBlocker {
+        CLAIM_FIRST("message.hookahmod.claim_first", false),
         OUT_OF_REACH("message.hookahmod.slipped", false),
         EMPTY_BOWL("gui.hookahmod.fill_slots", true);
 

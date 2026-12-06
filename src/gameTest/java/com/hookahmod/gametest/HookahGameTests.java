@@ -1,5 +1,6 @@
 package com.hookahmod.gametest;
 
+import com.hookahmod.HookahMod;
 import com.hookahmod.block.HookahBlockEntity;
 import com.hookahmod.block.HookahBlock;
 import com.hookahmod.block.HookahLightBlock;
@@ -637,22 +638,65 @@ public class HookahGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void clickingHookahStartsTheMouthpieceAnimation(GameTestHelper helper) {
+    public static void mouthpieceOpensHookahMenuAndDrawsInAir(GameTestHelper helper) {
         try (Players players = new Players(helper)) {
             ServerPlayer player = players.create(helper.getLevel());
             HookahBlockEntity hookah = block(helper, new BlockPos(1, 1, 0));
+            BlockPos base = hookah.getBlockPos();
+            ItemStack mouthpiece = new ItemStack(ModItems.HOOKAH_MOUTHPIECE.get());
+            player.setItemInHand(InteractionHand.MAIN_HAND, mouthpiece);
+            helper.assertTrue(!player.gameMode.useItem(player, player.level(), mouthpiece, InteractionHand.MAIN_HAND).consumesAction()
+                    && !player.isUsingItem(), "Drawing into the air must still require Take");
+            checkMouthpieceMenu(helper, player, base, base);
+            hookah.setHoseType(HookahHoseType.NONE);
+            checkMouthpieceMenu(helper, player, base.above(), base);
+            helper.assertTrue(hookah.getActivePlayerUuid() == null, "Opening the menu must not claim the hose");
+
             ItemStack contents = equip(player).copy();
             player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
             hookah.loadItemsFromStack(contents);
-            helper.assertTrue(hookah.tryTakeMouthpiece(player), "Player must claim hookah");
-            ItemStack mouthpiece = new ItemStack(ModItems.HOOKAH_MOUTHPIECE.get());
-            player.setItemInHand(InteractionHand.MAIN_HAND, mouthpiece);
+            helper.assertTrue(hookah.tryTakeMouthpiece(player), "Player must be able to take the hose");
+            checkMouthpieceMenu(helper, player, base.above(), base);
+            helper.assertTrue(player.getUUID().equals(hookah.getActivePlayerUuid()), "Reopening the menu must keep the claim");
             helper.assertTrue(GeoItem.getId(mouthpiece) == Long.MAX_VALUE, "New mouthpiece must have no animation id");
-            player.gameMode.useItemOn(player, helper.getLevel(), mouthpiece, InteractionHand.MAIN_HAND,
-                    new BlockHitResult(Vec3.atCenterOf(hookah.getBlockPos()), Direction.UP, hookah.getBlockPos(), false));
-            helper.assertTrue(player.isUsingItem(), "Clicking the claimed block must start smoking");
-            helper.assertTrue(GeoItem.getId(mouthpiece) != Long.MAX_VALUE, "Block interaction must trigger GeckoLib animation setup");
+            player.gameMode.useItem(player, player.level(), mouthpiece, InteractionHand.MAIN_HAND);
+            helper.assertTrue(player.isUsingItem(), "Using the claimed mouthpiece in the air must start a draw");
+            helper.assertTrue(GeoItem.getId(mouthpiece) != Long.MAX_VALUE, "The draw must trigger GeckoLib animation setup");
             player.stopUsingItem();
+            HookahMod.LOGGER.info("Verified mouthpiece menu and air draw player={} base={}", player.getUUID(), base);
+            helper.succeed();
+        }
+    }
+
+    private static void checkMouthpieceMenu(GameTestHelper helper, ServerPlayer player, BlockPos target, BlockPos base) {
+        var result = player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(target), Direction.UP, target, false));
+        helper.assertTrue(result.consumesAction() && player.containerMenu instanceof HookahMenu menu
+                        && base.equals(menu.getPos()) && !player.isUsingItem(),
+                "Mouthpiece click on " + target + " must open the menu at " + base + " without starting a draw");
+        player.closeContainer();
+    }
+
+    @GameTest(template = "empty")
+    public static void wornHookahSupportsAnOffhandDrawUntilTheBowlEmpties(GameTestHelper helper) {
+        try (Players players = new Players(helper)) {
+            ServerPlayer wearer = players.create(helper.getLevel());
+            ServerPlayer smoker = players.create(helper.getLevel());
+            ItemStack worn = equip(wearer);
+            ItemStack mouthpiece = new ItemStack(ModItems.HOOKAH_MOUTHPIECE.get());
+            smoker.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            smoker.setItemInHand(InteractionHand.OFF_HAND, mouthpiece);
+            helper.assertTrue(WornHookah.tryTakeMouthpiece(smoker, wearer, worn), "Guest must claim the worn hose");
+            smoker.gameMode.useItem(smoker, smoker.level(), mouthpiece, InteractionHand.OFF_HAND);
+            helper.assertTrue(smoker.isUsingItem() && smoker.getUsedItemHand() == InteractionHand.OFF_HAND,
+                    "The guest's offhand mouthpiece must start a draw");
+
+            WornHookah.containerFor(worn, wearer).setItem(HookahBlockEntity.SLOT_TOBACCO, ItemStack.EMPTY);
+            mouthpiece.onUseTick(smoker.level(), smoker, 95);
+            helper.assertTrue(!smoker.isUsingItem(), "Removing tobacco must interrupt the draw");
+            smoker.gameMode.useItem(smoker, smoker.level(), mouthpiece, InteractionHand.OFF_HAND);
+            helper.assertTrue(!smoker.isUsingItem(), "An empty bowl must refuse the next draw");
+            HookahMod.LOGGER.info("Verified offhand draw and empty bowl wearer={} smoker={}", wearer.getUUID(), smoker.getUUID());
             helper.succeed();
         }
     }
@@ -761,9 +805,7 @@ public class HookahGameTests {
 
             ItemStack mouthpiece = new ItemStack(ModItems.HOOKAH_MOUTHPIECE.get());
             guest.setItemInHand(InteractionHand.MAIN_HAND, mouthpiece);
-            guest.gameMode.useItemOn(guest, helper.getLevel(), mouthpiece, InteractionHand.MAIN_HAND,
-                    new BlockHitResult(Vec3.atCenterOf(hookah.getBlockPos()), Direction.UP, hookah.getBlockPos(), false));
-            helper.assertTrue(!guest.isUsingItem(), "A guest must not start smoking somebody else's hookah");
+            checkMouthpieceMenu(helper, guest, hookah.getBlockPos(), hookah.getBlockPos());
             helper.assertTrue(owner.getUUID().equals(hookah.getActivePlayerUuid()), "The owner must keep the session");
             helper.succeed();
         }
@@ -959,7 +1001,19 @@ public class HookahGameTests {
 
         private ServerPlayer create(ServerLevel level) {
             GameProfile profile = new GameProfile(UUID.randomUUID(), "HookahTest");
-            ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, ClientInformation.createDefault());
+            ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, ClientInformation.createDefault()) {
+                // GameTest players have no network channel for NeoForge's open-screen payload.
+                @Override
+                public OptionalInt openMenu(MenuProvider provider, Consumer<RegistryFriendlyByteBuf> writer) {
+                    if (provider == null) return OptionalInt.empty();
+                    var menu = provider.createMenu(1, getInventory(), this);
+                    if (menu == null) return OptionalInt.empty();
+                    containerMenu = menu;
+                    HookahMod.LOGGER.debug("GameTest opened menu player={} title={} menuId={}",
+                            getUUID(), provider.getDisplayName().getString(), menu.containerId);
+                    return OptionalInt.of(menu.containerId);
+                }
+            };
             player.connection = new FakePlayer(level, profile).connection;
             BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 0));
             player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);

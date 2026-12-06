@@ -4,7 +4,6 @@ import com.hookahmod.HookahMod;
 import com.hookahmod.item.HookahHoseType;
 import com.hookahmod.menu.HookahMenu;
 import com.hookahmod.item.HookahHoseItem;
-import com.hookahmod.item.HookahMouthpieceItem;
 import com.hookahmod.item.HookahTier;
 import com.hookahmod.item.TieredHookahItem;
 import com.hookahmod.integration.KingdomsIntegration;
@@ -193,31 +192,7 @@ public class HookahBlock extends HorizontalDirectionalBlock implements EntityBlo
             if (!player.getAbilities().instabuild) stack.shrink(1);
             return ItemInteractionResult.CONSUME;
         }
-        if (stack.getItem() instanceof HookahMouthpieceItem mouthpiece) {
-            if (!be.getHoseType().isPresent()) {
-                return refuse(level, player, "message.hookahmod.install_hose");
-            }
-            if (be.getActivePlayerUuid() == null) {
-                return refuse(level, player, "message.hookahmod.claim_first");
-            }
-            if (!player.getUUID().equals(be.getActivePlayerUuid())) {
-                return refuse(level, player, "message.hookahmod.busy");
-            }
-            if (!be.hasAllConsumables()) {
-                return refuse(level, player, "gui.hookahmod.fill_slots");
-            }
-            if (!be.isPlayerInRange(player)) return ItemInteractionResult.FAIL;
-            mouthpiece.startSmoking(level, player, hand);
-            return ItemInteractionResult.CONSUME;
-        }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-    }
-
-    private static ItemInteractionResult refuse(Level level, Player player, String messageKey) {
-        if (!level.isClientSide) {
-            player.displayClientMessage(Component.translatable(messageKey), true);
-        }
-        return ItemInteractionResult.CONSUME;
     }
 
     @Override
@@ -264,8 +239,9 @@ public class HookahBlock extends HorizontalDirectionalBlock implements EntityBlo
                 buf.writeBoolean(false);
                 buf.writeBlockPos(pos);
             });
-            HookahMod.LOGGER.debug("Placed hookah menu player={} pos={} tier={} menuId={} durationMs={}",
-                    sp.getUUID(), pos, state.getValue(TIER), menuId, (System.nanoTime() - start) / 1_000_000);
+            HookahMod.LOGGER.debug("Placed hookah menu player={} pos={} tier={} heldItem={} activePlayer={} menuId={} durationMs={}",
+                    sp.getUUID(), pos, state.getValue(TIER), sp.getMainHandItem().getItem(), be.getActivePlayerUuid(),
+                    menuId, (System.nanoTime() - start) / 1_000_000);
         }
         return net.minecraft.world.InteractionResult.CONSUME;
     }

@@ -1,0 +1,78 @@
+// Minecraft 1.20.1 has plural data paths and the older item stack format.
+def fabric = projectDir.name == 'fabric'
+def original = file('../../../src/main/resources')
+def shared = file('../../1.21.1/common/src/main/resources')
+def properties = new Properties()
+file('../../../gradle.properties').withInputStream { properties.load(it) }
+
+tasks.named('processResources', ProcessResources) {
+    inputs.properties(properties.findAll { k, v -> k.startsWith('mod_') })
+    inputs.property('fabric', fabric)
+    from(shared) {
+        eachFile { entry -> entry.path = entry.path.replace('/recipe/', '/recipes/') }
+    }
+    from(original) {
+        exclude 'META-INF/**', 'data/neoforge/data_maps/**', 'data/hookahmod/recipe/hookah_water_bottle.json'
+        if (fabric) exclude 'data/neoforge/**', 'data/hookahmod/loot_modifiers/**'
+        eachFile { entry ->
+            entry.path = entry.path.replace('/recipe/', '/recipes/').replace('/loot_table/', '/loot_tables/')
+                    .replace('/tags/item/', '/tags/items/').replace('/tags/block/', '/tags/blocks/')
+            if (!fabric) entry.path = entry.path.replace('data/neoforge/', 'data/forge/').replace('data/c/', 'data/forge/')
+        }
+        filesMatching(['data/**/*.json', 'assets/**/*.json']) {
+            filter { String line ->
+                line = line.replace('minecraft:blocks/short_grass', 'minecraft:blocks/grass')
+                fabric ? line : line.replace('neoforge:', 'forge:')
+            }
+        }
+    }
+    filteringCharset = 'UTF-8'
+    filesMatching(['META-INF/mods.toml', 'fabric.mod.json', 'pack.mcmeta']) { expand(properties) }
+    doLast {
+        def json = new groovy.json.JsonSlurper()
+        def pack = new File(destinationDir, 'pack.mcmeta')
+        def metadata = json.parse(pack, 'UTF-8')
+        metadata.pack.pack_format = 15
+        pack.setText(groovy.json.JsonOutput.toJson(metadata), 'UTF-8')
+        def recipes = fileTree(destinationDir).matching { include 'data/hookahmod/recipes/**/*.json' }
+        int conditional = 0
+        int machines = 0
+        recipes.each { file ->
+            def recipe = json.parse(file, 'UTF-8')
+            def conditions = recipe.remove(fabric ? 'neoforge:conditions' : 'forge:conditions')
+            if (conditions != null) {
+                conditional++
+                if (fabric) {
+                    recipe['fabric:load_conditions'] = conditions.collect { condition ->
+                        boolean negative = condition.type == 'neoforge:not'
+                        def check = negative ? condition.value : condition
+                        if (check.type != 'neoforge:mod_loaded') throw new GradleException("Unknown condition in ${file.name}")
+                        def present = [condition: 'fabric:all_mods_loaded', values: [check.modid]]
+                        negative ? [condition: 'fabric:not', value: present] : present
+                    }
+                } else {
+                    recipe.conditions = conditions
+                }
+            }
+            if (recipe.result instanceof Map && recipe.result.id) {
+                recipe.result.item = recipe.result.remove('id')
+            }
+            if (recipe.type.startsWith('create:')) {
+                machines++
+                recipe.ingredients.findAll { it.fluid }.each {
+                    it.remove('type')
+                    it.nbt = [:]
+                    if (fabric) it.amount *= 81
+                }
+                recipe.results.each {
+                    if (it.amount != null) {
+                        it.fluid = it.remove('id')
+                        if (fabric) it.amount *= 81
+                    } else it.item = it.remove('id')
+                }
+            }
+            file.setText(groovy.json.JsonOutput.toJson(recipe), 'UTF-8')
+        }
+        logger.lifecycle("Converted {} recipes for Minecraft 1.20.1, conditional={} Create={}", recipes.files.size(), conditional, machines)
+    }
+}

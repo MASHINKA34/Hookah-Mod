@@ -1,0 +1,112 @@
+// The same content, recipes, screens and gameplay are used on both 1.20.1 loaders.
+// A matching Java class in a more specific directory replaces the newer implementation.
+def loader = projectDir.name
+def legacy = file('../common/src/main/java')
+def modern = file('../../1.21.1')
+def roots = [file('src/main/java'), legacy, new File(modern, loader + '/src/main/java'),
+             new File(modern, 'common/src/main/java'), file('../../../src/main/java')]
+def aliases = [
+        'Properties.ofFullCopy(' : 'Properties.copy(',
+        'net.minecraft.core.particles.ColorParticleOption' : 'com.hookahmod.registry.SmokeColor',
+        'ColorParticleOption' : 'SmokeColor',
+        'software.bernie.geckolib.animatable.instance.' : 'software.bernie.geckolib.core.animatable.instance.',
+        'software.bernie.geckolib.animation.PlayState' : 'software.bernie.geckolib.core.object.PlayState',
+        'software.bernie.geckolib.animation.state.BoneSnapshot' : 'software.bernie.geckolib.core.state.BoneSnapshot',
+        'software.bernie.geckolib.animation.' : 'software.bernie.geckolib.core.animation.',
+        'import net.minecraft.client.resources.PlayerSkin;' : '',
+        'player.getSkin().model() == PlayerSkin.Model.SLIM' : '"slim".equals(player.getModelName())',
+        'Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)' : 'Minecraft.getInstance().getFrameTime()',
+        'net.minecraft.client.DeltaTracker timer' : 'float timer',
+        'timer.getGameTimeDeltaPartialTick(false)' : 'timer',
+        'import net.minecraft.client.DeltaTracker;' : '',
+        'DeltaTracker deltaTracker' : 'float deltaTracker',
+        'ByteBufferBuilder' : 'BufferBuilder',
+        'TooltipContext context' : 'net.minecraft.world.level.Level context',
+        'PotionContents.createItemStack(Items.POTION, Potions.WATER)' : 'PotionUtils.setPotion(new ItemStack(Items.POTION), Potions.WATER)',
+        'import net.minecraft.world.item.alchemy.PotionContents;' : 'import net.minecraft.world.item.alchemy.PotionUtils;',
+        'Holder<MobEffect>' : 'MobEffect',
+        '() -> BuiltInRegistries.MOB_EFFECT.wrapAsHolder(registered.get())' : 'registered',
+        'ResourceLocation PALPALYCH_LOCK_ID = HookahMod.id("palpalych_trip_lock")' :
+                'java.util.UUID PALPALYCH_LOCK_ID = java.util.UUID.fromString("77dc03fb-90b3-405a-84b9-1cc6acd95ce9")',
+        'AttributeModifier(PALPALYCH_LOCK_ID, -1.0D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)' :
+                'AttributeModifier(PALPALYCH_LOCK_ID, "Hookah movement lock", -1.0D, AttributeModifier.Operation.MULTIPLY_TOTAL)',
+        'Attributes.LUCK, HookahMod.id("sea_luck"), 1.0, AttributeModifier.Operation.ADD_VALUE' :
+                'Attributes.LUCK, "8164aec3-6813-425e-a10c-fcda95e42724", 1.0, AttributeModifier.Operation.ADDITION',
+        'shouldSpawnTerrainParticles()' : 'shouldSpawnParticlesOnBreak()',
+        'super.renderBackground(g, mouseX, mouseY, delta)' : 'super.renderBackground(g)',
+        'mouseScrolled(double x, double y, double dx, double dy)' : 'mouseScrolled(double x, double y, double dy)',
+        'super.mouseScrolled(x / scale, y / scale, dx, dy)' : 'super.mouseScrolled(x / scale, y / scale, dy)',
+        'int overlay, int colour)' : 'int overlay, float red, float green, float blue, float alpha)',
+        'int packedOverlay, int colour)' : 'int packedOverlay, float red, float green, float blue, float alpha)',
+        'light, overlay, colour);' : 'light, overlay, red, green, blue, alpha);',
+        'packedLight, packedOverlay, colour);' : 'packedLight, packedOverlay, red, green, blue, alpha);',
+        '.addVertex(' : '.vertex(',
+        '.setColor(255, 255, 255,' : '.color(255, 255, 255,',
+        '.setColor(0, 0, 0, 102)' : '.color(0, 0, 0, 102)',
+        '.setColor(r, g, b, a)' : '.color(r, g, b, a)',
+        '.setUv(' : '.uv(',
+        '.setOverlay(' : '.overlayCoords(',
+        '.setLight(' : '.uv2(',
+        '.setNormal(mat, nx, ny, nz);' : '.normal(mat.normal(), nx, ny, nz).endVertex();',
+        '.setNormal(0.0f, 1.0f, 0.0f);' : '.normal(0.0f, 1.0f, 0.0f).endVertex();',
+        '.setNormal(pose, capNormal' : '.normal(pose.normal(), capNormal',
+        '(float) tangent.z * capNormal);' : '(float) tangent.z * capNormal).endVertex();',
+        '.setNormal(transform, (float) direction.x, (float) direction.y, (float) direction.z);' :
+                '.normal(transform.normal(), (float) direction.x, (float) direction.y, (float) direction.z).endVertex();',
+        'current.setUniform("Intensity", visualStrength(partialTick));' :
+                'for (var pass : current.passes) pass.getEffect().safeGetUniform("Intensity").set(visualStrength(partialTick));',
+        'current.setUniform("TripTime", (tickCount + partialTick) / 20.0f);' :
+                'for (var pass : current.passes) pass.getEffect().safeGetUniform("TripTime").set((tickCount + partialTick) / 20.0f);',
+        'current.setUniform("RemainingRatio", remainingRatio(partialTick));' :
+                'for (var pass : current.passes) pass.getEffect().safeGetUniform("RemainingRatio").set(remainingRatio(partialTick));',
+        'Math.clamp(' : 'net.minecraft.util.Mth.clamp(',
+        'STACK.getFirst()' : 'STACK.get(0)',
+        'knots.getLast()' : 'knots.get(knots.size() - 1)',
+        'indexLines.getLast()' : 'indexLines.get(indexLines.size() - 1)',
+        'import net.minecraft.network.protocol.common.custom.CustomPacketPayload;' : 'import com.hookahmod.network.HookahPayload;',
+        'CustomPacketPayload' : 'HookahPayload',
+        'import net.minecraft.network.RegistryFriendlyByteBuf;' : '',
+        'import net.minecraft.network.codec.StreamCodec;' : 'import com.hookahmod.network.PacketCodec;',
+        'import net.minecraft.network.codec.ByteBufCodecs;' : '',
+        'StreamCodec<RegistryFriendlyByteBuf, ' : 'PacketCodec<',
+        'StreamCodec.' : 'PacketCodec.',
+        'ByteBufCodecs.optional(net.minecraft.core.UUIDUtil.STREAM_CODEC)' : 'PacketCodec.OPTIONAL_UUID',
+        'BlockPos.STREAM_CODEC' : 'PacketCodec.POSITION',
+        'ByteBufCodecs.idMapper(HookahHoseType::byId, HookahHoseType::ordinal).cast()' :
+                'PacketCodec.VAR_INT.map(HookahHoseType::byId, HookahHoseType::ordinal)',
+        'ByteBufCodecs.' : 'PacketCodec.',
+        'protected void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup)' : 'public void load(CompoundTag tag)',
+        'loadAdditional(tag, lookup)' : 'load(tag)',
+        'saveAdditional(CompoundTag tag, HolderLookup.Provider lookup)' : 'saveAdditional(CompoundTag tag)',
+        'saveAdditional(tag, lookup)' : 'saveAdditional(tag)',
+        'getUpdateTag(HolderLookup.Provider lookup)' : 'getUpdateTag()',
+        'getUpdateTag(lookup)' : 'getUpdateTag()',
+        'handleUpdateTag(CompoundTag tag, HolderLookup.Provider lookup)' : 'handleUpdateTag(CompoundTag tag)',
+        'handleUpdateTag(tag, lookup)' : 'handleUpdateTag(tag)',
+        'ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider lookup' : 'ClientboundBlockEntityDataPacket pkt',
+        'AllItems(tag, items, lookup)' : 'AllItems(tag, items)',
+        'int getUseDuration(ItemStack stack, LivingEntity entity)' : 'int getUseDuration(ItemStack stack)'
+] + loaderAliases
+
+def shared = tasks.register('prepareSharedJava', Sync) {
+    inputs.property('aliases', aliases)
+    inputs.files(fileTree(roots.first())).withPathSensitivity(PathSensitivity.RELATIVE)
+    roots.eachWithIndex { dir, index ->
+        if (index == 0) return
+        from(dir) {
+            def preceding = roots.take(index)
+            exclude { entry -> !entry.directory && preceding.any { new File(it, entry.path).isFile() } }
+            if (loader == 'forge') exclude '**/mixin/*.java'
+            if (loader == 'fabric') {
+                exclude '**/recipe/*BrewingRecipe.java', '**/loot/AddItemLootModifier.java', '**/integration/WhiteMonsterFluidHandler.java'
+            }
+            filteringCharset = 'UTF-8'
+            filter { String line ->
+                aliases.each { from, to -> line = line.replace(from, to) }
+                line
+            }
+        }
+    }
+    into layout.buildDirectory.dir('generated/sources/' + loader)
+}
+sourceSets.main.java.srcDir(shared)

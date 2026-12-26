@@ -1,0 +1,32 @@
+ext.resourceFormat = projectDir.parentFile.name == '1.15.2' ? 5 : 4
+apply from: '../../1.16.5/resources.gradle'
+
+tasks.named('processResources', ProcessResources) {
+    inputs.file(file('../../1.15.2/resources.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    exclude '**/*netherite*'
+    doLast {
+        def json = new groovy.json.JsonSlurper()
+        def edit = { String relative, Closure transform ->
+            def target = new File(destinationDir, relative)
+            def value = json.parse(target, 'UTF-8')
+            transform(value)
+            target.setText(groovy.json.JsonOutput.toJson(value), 'UTF-8')
+            logger.info("Removed netherite from {}", relative)
+        }
+        ['ru_ru', 'en_us'].each { lang ->
+            edit("assets/hookahmod/lang/${lang}.json") { it.keySet().removeAll { key -> key.endsWith('netherite') } }
+        }
+        edit('assets/hookahmod/blockstates/hookah.json') {
+            it.variants.keySet().removeAll { key -> key.contains('tier=netherite') }
+        }
+        edit('data/hookahmod/loot_tables/blocks/hookah.json') {
+            it.pools.each { pool -> pool.entries.removeAll { entry -> entry.name == 'hookahmod:hookah_netherite' } }
+        }
+        fileTree(destinationDir).matching { include '**/*.json' }.each { target ->
+            if (target.name.contains('netherite') || target.getText('UTF-8').contains('netherite')) {
+                throw new GradleException("Unexpected netherite resource ${target}")
+            }
+        }
+        logger.lifecycle("Verified pre-netherite resources for Minecraft {}", projectDir.parentFile.name)
+    }
+}

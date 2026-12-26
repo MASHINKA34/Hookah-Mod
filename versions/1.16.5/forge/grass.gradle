@@ -1,0 +1,23 @@
+// Older Forge versions predate the loot_table_id condition. Match the grass
+// block directly and retain the original independent drop chances.
+tasks.named('processResources', ProcessResources) {
+    inputs.property('blockLootConditions', true)
+    doLast {
+        def rules = fileTree(destinationDir).matching { include 'data/hookahmod/loot_modifiers/*_seed_from_grass.json' }
+        if (rules.files.size() != 3) throw new GradleException("Expected 3 hookah seed rules, got ${rules.files.size()}")
+        rules.each { rule ->
+            def modifier = new groovy.json.JsonSlurper().parse(rule, 'UTF-8')
+            def terms = modifier.conditions.first().terms
+            terms.each { term ->
+                def table = term.remove('loot_table_id')
+                if (!(table in ['minecraft:blocks/grass', 'minecraft:blocks/tall_grass'])) {
+                    throw new GradleException("Unexpected seed loot table ${table} in ${rule}")
+                }
+                term.condition = 'minecraft:block_state_property'
+                term.block = table.replace('minecraft:blocks/', 'minecraft:')
+            }
+            rule.setText(groovy.json.JsonOutput.toJson(modifier), 'UTF-8')
+            logger.info("Using seed rule item={} blocks={} chance={}", modifier.item, terms*.block, modifier.chance)
+        }
+    }
+}

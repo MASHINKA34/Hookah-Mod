@@ -1,0 +1,21 @@
+apply from: '../../1.16.5/forge/classes.gradle'
+def overrides = [
+        'com.mojang.math.Matrix4f' : 'net.minecraft.client.renderer.Matrix4f',
+        'com.mojang.math.Quaternion' : 'net.minecraft.client.renderer.Quaternion',
+        'com.mojang.math.Vector3f' : 'net.minecraft.client.renderer.Vector3f',
+        'net.minecraft.world.entity.ai.attributes.Attribute' : 'net.minecraft.entity.ai.attributes.IAttribute',
+        'net.minecraft.world.entity.ai.attributes.AttributeInstance' : 'net.minecraft.entity.ai.attributes.IAttributeInstance',
+        'net.minecraft.world.level.material.FluidState' : 'net.minecraft.fluid.IFluidState',
+        'net.minecraft.world.level.storage.loot.LootContext' : 'net.minecraft.world.storage.loot.LootContext',
+        'net.minecraft.world.level.storage.loot.parameters.LootContextParams' : 'net.minecraft.world.storage.loot.LootParameters',
+        'net.minecraft.world.level.storage.loot.predicates.LootItemCondition' : 'net.minecraft.world.storage.loot.conditions.ILootCondition',
+        'net.minecraft.world.phys.Vec3' : 'net.minecraft.util.math.Vec3d',
+        'net.minecraft.world.level.block.state.BlockBehaviour' : 'net.minecraft.block.Block',
+        'net.minecraft.world.entity.ai.attributes.Attributes' : 'net.minecraft.entity.SharedMonsterAttributes',
+        'net.minecraft.world.level.block.BaseFireBlock' : 'net.minecraft.block.FireBlock'
+]
+legacyClassNames.putAll(overrides)
+legacyClassNames.putAll(overrides.collectEntries { official, mcp ->
+    [(official.tokenize('.').last()): mcp.tokenize('.').last()]
+})
+legacyClassNames['Vec3'] = 'net.minecraft.util.math.Vec3d'

@@ -111,67 +111,10 @@ if (earlyGecko) {
 apply from: '../../1.18.1/shared.gradle'
 apply from: '../../1.16.5/resources.gradle'
 if (earlyGecko) {
-    // Forge 34 and 35 predate the loot_table_id condition. Match the grass
-    // block directly and retain the original independent drop chances.
-    tasks.named('processResources', ProcessResources) {
-        inputs.property('blockLootConditions', true)
-        doLast {
-            def rules = fileTree(destinationDir).matching { include 'data/hookahmod/loot_modifiers/*_seed_from_grass.json' }
-            if (rules.files.size() != 3) throw new GradleException("Expected 3 hookah seed rules, got ${rules.files.size()}")
-            rules.each { rule ->
-                def modifier = new groovy.json.JsonSlurper().parse(rule, 'UTF-8')
-                def terms = modifier.conditions.first().terms
-                terms.each { term ->
-                    def table = term.remove('loot_table_id')
-                    if (!(table in ['minecraft:blocks/grass', 'minecraft:blocks/tall_grass'])) {
-                        throw new GradleException("Unexpected seed loot table ${table} in ${rule}")
-                    }
-                    term.condition = 'minecraft:block_state_property'
-                    term.block = table.replace('minecraft:blocks/', 'minecraft:')
-                }
-                rule.setText(groovy.json.JsonOutput.toJson(modifier), 'UTF-8')
-                logger.info("Using seed rule item={} blocks={} chance={}", modifier.item, terms*.block, modifier.chance)
-            }
-        }
-    }
+    apply from: '../../1.16.5/forge/grass.gradle'
 }
 
-// Keep Java 17 syntax in the shared sources. Run the same Java 8 bytecode
-// in development and in the distributable jar before Forge's SRG remap.
-tasks.named('jar', Jar) {
-    archiveClassifier = 'slim'
-    manifest.attributes('Implementation-Version': project.version, 'MixinConfigs': 'hookahmod.forge.mixins.json')
-}
-apply from: '../../1.16.5/java8.gradle'
-def devJar = tasks.named('shadeDowngradedApi', Jar)
-tasks.register('legacyJar', Jar) {
-    dependsOn devJar
-    from({ zipTree(devJar.get().archiveFile.get().asFile) }) { exclude 'META-INF/MANIFEST.MF' }
-    manifest.attributes('Implementation-Version': project.version, 'MixinConfigs': 'hookahmod.forge.mixins.json')
-    finalizedBy 'reobfLegacyJar'
-}
-reobf { legacyJar {} }
-tasks.named('assemble') { dependsOn tasks.named('legacyJar') }
-
-// FML treats the first MOD_CLASSES path as resources and only scans
-// subsequent paths for annotated classes.
-tasks.named('processLegacyResources', ProcessResources) {
-    dependsOn devJar
-    from({ zipTree(devJar.get().archiveFile.get().asFile) }) { exclude '**/*.class' }
-}
-def prepareDev = tasks.register('prepareJava8', Sync) {
-    dependsOn devJar
-    from({ zipTree(devJar.get().archiveFile.get().asFile) }) { include '**/*.class' }
-    into devClasses
-    doLast { logger.lifecycle("Prepared Hookahs Java 8 classes for Minecraft {}", game) }
-}
-def legacyLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
-tasks.withType(JavaExec).configureEach {
-    if (name in ['runClient', 'runClient2', 'runServer']) {
-        dependsOn prepareDev
-        javaLauncher = legacyLauncher
-    }
-}
+apply from: '../../1.16.5/forge/java8.gradle'
 
 tasks.named('prepareSharedJava', Sync) {
     inputs.file(file('../../1.16.5/forge/platform.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)

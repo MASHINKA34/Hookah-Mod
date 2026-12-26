@@ -1,0 +1,38 @@
+def game = projectDir.parentFile.name
+def devClasses = layout.buildDirectory.dir('java8/classes')
+// Keep Java 17 syntax in the shared sources. Run the same Java 8 bytecode
+// in development and in the distributable jar before Forge's SRG remap.
+tasks.named('jar', Jar) {
+    archiveClassifier = 'slim'
+    manifest.attributes('Implementation-Version': project.version, 'MixinConfigs': 'hookahmod.forge.mixins.json')
+}
+apply from: '../../1.16.5/java8.gradle'
+def devJar = tasks.named('shadeDowngradedApi', Jar)
+tasks.register('legacyJar', Jar) {
+    dependsOn devJar
+    from({ zipTree(devJar.get().archiveFile.get().asFile) }) { exclude 'META-INF/MANIFEST.MF' }
+    manifest.attributes('Implementation-Version': project.version, 'MixinConfigs': 'hookahmod.forge.mixins.json')
+    finalizedBy 'reobfLegacyJar'
+}
+reobf { legacyJar {} }
+tasks.named('assemble') { dependsOn tasks.named('legacyJar') }
+
+// FML treats the first MOD_CLASSES path as resources and only scans
+// subsequent paths for annotated classes.
+tasks.named('processLegacyResources', ProcessResources) {
+    dependsOn devJar
+    from({ zipTree(devJar.get().archiveFile.get().asFile) }) { exclude '**/*.class' }
+}
+def prepareDev = tasks.register('prepareJava8', Sync) {
+    dependsOn devJar
+    from({ zipTree(devJar.get().archiveFile.get().asFile) }) { include '**/*.class' }
+    into devClasses
+    doLast { logger.lifecycle("Prepared Hookahs Java 8 classes for Minecraft {}", game) }
+}
+def legacyLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
+tasks.withType(JavaExec).configureEach {
+    if (name in ['runClient', 'runClient2', 'runServer']) {
+        dependsOn prepareDev
+        javaLauncher = legacyLauncher
+    }
+}

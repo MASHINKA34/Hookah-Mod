@@ -1,5 +1,5 @@
-ext.resourceFormat = 6
-ext.dataFormat = 6
+ext.resourceFormat = project.findProperty('resourceFormat') ?: 6
+ext.dataFormat = ext.resourceFormat
 apply from: '../../1.18.2/resources.gradle'
 
 def ingredients = [

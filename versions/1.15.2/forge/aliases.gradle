@@ -1,0 +1,27 @@
+apply from: '../../1.15.2/aliases.gradle'
+ext.legacyAliases += [
+        'ResourceKey<Level>' : 'net.minecraft.world.dimension.DimensionType',
+        'event.enqueueWork(' : 'net.minecraftforge.fml.DeferredWorkQueue.runLater(',
+        'frame.getMatrixStack()' : 'new com.mojang.blaze3d.matrix.MatrixStack()',
+        'player.setForcedPose(pose);' : 'player.setPose(pose == null ? net.minecraft.entity.Pose.STANDING : pose);',
+        'snapshot.getReplacedBlock(), placed, 3, 512)' : 'snapshot.getReplacedBlock(), placed, 3)',
+        'handleUpdateTag(BlockState state, CompoundNBT tag)' : 'handleUpdateTag(CompoundNBT tag)',
+        'load(state, tag);' : 'load(tag);',
+        'handleUpdateTag(getBlockState(), tag)' : 'handleUpdateTag(tag)',
+        'GeckoLibUtil.createFactory(this)' : 'new AnimationFactory(this)',
+        'class HookahMouthpieceRenderer extends GeoItemRenderer<HookahMouthpieceItem>' :
+                'class HookahMouthpieceRenderer extends LegacyMouthpieceRenderer',
+        'renderCubesOfBone(' : 'renderRecursively(',
+        'MouthpieceAttachment.capture(pose, currentItemStack, perspective)' :
+                'captureBone(bone, pose, currentItemStack, perspective)',
+        'renderByItem(ItemStack stack, TransformType view, ' : 'renderByItem(ItemStack stack, ',
+        'TransformType previous = perspective;' : 'TransformType view = view(); TransformType previous = perspective;',
+        'super.renderByItem(stack, view, ' : 'super.renderByItem(stack, ',
+        'Registry.BLOCK_ENTITY_TYPE_REGISTRY' : 'net.minecraftforge.registries.ForgeRegistries.TILE_ENTITIES',
+        'Registry.BLOCK_REGISTRY' : 'net.minecraftforge.registries.ForgeRegistries.BLOCKS',
+        'Registry.ITEM_REGISTRY' : 'net.minecraftforge.registries.ForgeRegistries.ITEMS',
+        'Registry.PARTICLE_TYPE_REGISTRY' : 'net.minecraftforge.registries.ForgeRegistries.PARTICLE_TYPES',
+        'Registry.RECIPE_SERIALIZER_REGISTRY' : 'net.minecraftforge.registries.ForgeRegistries.RECIPE_SERIALIZERS',
+        'Registry.SOUND_EVENT_REGISTRY' : 'net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS',
+        'Registry.MOB_EFFECT_REGISTRY' : 'net.minecraftforge.registries.ForgeRegistries.POTIONS'
+]

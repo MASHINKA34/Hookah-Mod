@@ -1,0 +1,59 @@
+apply from: '../../1.18.1/shared.gradle'
+
+// Netherite first appears in 1.16. Keep the diamond tier as the strongest upgrade.
+tasks.named('prepareSharedJava', Sync) {
+    inputs.file(file('../../1.15.2/shared.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    filesMatching('**/client/HookahScreen.java') {
+        filter { String line ->
+            if (line.trim().matches('this.(title|inventory)Label[XY] = .*')) return null
+            line.replace('this.titleLabelY', '6').replace('this.inventoryLabelY', '150').replace('this.inventoryLabelX', '8')
+        }
+    }
+    filesMatching('**/client/GuideScreen.java') {
+        filter { String line ->
+            line.replace('g.pose().pushPose();', 'com.mojang.blaze3d.systems.RenderSystem.pushMatrix();')
+                    .replace('g.pose().scale(scale, scale, 1F);', 'com.mojang.blaze3d.systems.RenderSystem.scalef(scale, scale, 1F);')
+                    .replace('g.pose().popPose();', 'com.mojang.blaze3d.systems.RenderSystem.popMatrix();')
+        }
+    }
+    filesMatching(['**/HookahSmokingSound.java', '**/HashishTripSound.java', '**/PalPalychSound.java']) {
+        filter { String line ->
+            if (line.trim() == 'stop();') return '            this.stopped = true;'
+            line.replaceAll(/^(\s*[xyz] = )(.+);$/, '$1(float) ($2);')
+        }
+    }
+    filesMatching('**/registry/ModItems.java') {
+        boolean netherite = false
+        filter { String line ->
+            if (line.contains(' HOOKAH_NETHERITE =')) netherite = true
+            if (netherite) {
+                if (line.trim() == ');') netherite = false
+                return null
+            }
+            line
+        }
+    }
+    filesMatching('**/item/HookahTier.java') {
+        filter { String line ->
+            if (line.trim().startsWith('NETHERITE(')) return null
+            line.trim().startsWith('DIAMOND(') ? line.replace('),', ');') : line
+        }
+    }
+    filesMatching(['**/block/*HookahBlock.java', '**/registry/ModCreativeTabs.java']) {
+        filter { String line -> line.contains('NETHERITE') ? null : line }
+    }
+    filesMatching('**/registry/HookahProperties.java') {
+        filter { String line -> line.contains('properties.fireResistant()') ? null : line }
+    }
+    filesMatching('**/GuideContent.java') {
+        filter { String line -> line.replace('ModItems.HOOKAH_NETHERITE.get()', 'ModItems.HOOKAH_DIAMOND.get()') }
+    }
+    doLast {
+        fileTree(destinationDir).matching { include '**/*.java' }.each { source ->
+            if (source.getText('UTF-8').toLowerCase(Locale.ROOT).contains('netherite')) {
+                throw new GradleException("Unexpected netherite reference in ${source}")
+            }
+        }
+        logger.info("Prepared pre-netherite sources for Minecraft {}", projectDir.parentFile.name)
+    }
+}

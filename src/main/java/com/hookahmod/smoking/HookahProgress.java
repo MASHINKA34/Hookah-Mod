@@ -3,15 +3,14 @@ package com.hookahmod.smoking;
 import com.hookahmod.block.HookahBlockEntity;
 import com.hookahmod.config.HookahConfig;
 import com.hookahmod.item.AbstractTobaccoItem;
+import com.hookahmod.item.HookahItemData;
+import com.hookahmod.item.WornHookah;
 import com.hookahmod.item.TobaccoCategory;
 import com.hookahmod.registry.ModItems;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.ItemContainerContents;
 
 import java.util.HashMap;
 import java.util.List;
@@ -41,14 +40,8 @@ public record HookahProgress(int smokePuffs, int waterPuffs,
     }
 
     public static HookahProgress read(ItemStack stack) {
-        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        ItemContainerContents contents = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
-        return read(tag).bind(itemAt(contents, HookahBlockEntity.SLOT_TOBACCO),
-                itemAt(contents, HookahBlockEntity.SLOT_WATER));
-    }
-
-    private static ItemStack itemAt(ItemContainerContents contents, int slot) {
-        return contents.stream().skip(slot).findFirst().orElse(ItemStack.EMPTY);
+        return read(HookahItemData.read(stack)).bind(WornHookah.itemAt(stack, HookahBlockEntity.SLOT_TOBACCO),
+                WornHookah.itemAt(stack, HookahBlockEntity.SLOT_WATER));
     }
 
     public static HookahProgress read(CompoundTag tag) {
@@ -87,16 +80,14 @@ public record HookahProgress(int smokePuffs, int waterPuffs,
     }
 
     public void write(ItemStack stack) {
-        stack.set(DataComponents.CUSTOM_DATA, update(stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)));
+        HookahItemData.update(stack, this::write);
     }
 
-    public CustomData update(CustomData data) {
-        CompoundTag tag = data.copyTag();
+    public void write(CompoundTag tag) {
         tag.putInt(SMOKE_TAG, smokePuffs);
         tag.putInt(WATER_TAG, waterPuffs);
         tag.put(TOBACCO_USAGE_TAG, writeUsage(tobaccoUsage));
         tag.put(LIQUID_USAGE_TAG, writeUsage(liquidUsage));
-        return CustomData.of(tag);
     }
 
     public Consumption consume(List<ItemStack> items) {

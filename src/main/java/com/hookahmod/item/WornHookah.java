@@ -8,7 +8,6 @@ import com.hookahmod.smoking.HookahHost;
 import com.hookahmod.smoking.HookahProgress;
 import com.hookahmod.smoking.HookahSessions;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -17,8 +16,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
 import com.hookahmod.network.NetworkHandler;
 import org.jetbrains.annotations.Nullable;
@@ -37,13 +34,13 @@ public final class WornHookah {
 
     public static NonNullList<ItemStack> getItems(ItemStack stack) {
         NonNullList<ItemStack> items = NonNullList.withSize(HookahBlockEntity.SLOT_COUNT, ItemStack.EMPTY);
-        stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(items);
+        HookahItemData.copyInto(stack, items);
         return items;
     }
 
     public static void setItems(ItemStack stack, List<ItemStack> items) {
         HookahProgress progress = HookahProgress.read(stack);
-        stack.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(items));
+        HookahItemData.store(stack, items);
         progress.write(stack);
     }
 
@@ -52,8 +49,7 @@ public final class WornHookah {
     }
 
     public static ItemStack itemAt(ItemStack stack, int slot) {
-        ItemContainerContents contents = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
-        return contents.stream().skip(slot).findFirst().orElse(ItemStack.EMPTY);
+        return HookahItemData.itemAt(stack, slot);
     }
 
     public static HookahHoseType getHoseType(ItemStack stack) {
@@ -72,25 +68,20 @@ public final class WornHookah {
 
     @Nullable
     public static UUID getActivePlayerUuid(ItemStack stack) {
-        CustomData data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        if (!data.contains(ACTIVE_PLAYER_TAG)) return null;
-        CompoundTag tag = data.copyTag();
+        CompoundTag tag = HookahItemData.read(stack);
         return tag.hasUUID(ACTIVE_PLAYER_TAG) ? tag.getUUID(ACTIVE_PLAYER_TAG) : null;
     }
 
     public static void setActivePlayerUuid(ItemStack stack, @Nullable UUID uuid) {
         if (uuid == null && getActivePlayerUuid(stack) == null) return;
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+        HookahItemData.update(stack, tag -> {
             if (uuid == null) tag.remove(ACTIVE_PLAYER_TAG);
             else tag.putUUID(ACTIVE_PLAYER_TAG, uuid);
         });
     }
 
-    public static CustomData withoutActivePlayer(CustomData data) {
-        if (!data.contains(ACTIVE_PLAYER_TAG)) return data;
-        CompoundTag tag = data.copyTag();
+    public static void clearActivePlayer(CompoundTag tag) {
         tag.remove(ACTIVE_PLAYER_TAG);
-        return CustomData.of(tag);
     }
 
     public static void releaseMouthpiece(ServerPlayer wearer, ItemStack stack) {
@@ -162,17 +153,17 @@ public final class WornHookah {
         @Nullable
         private final Player wearer;
         private NonNullList<ItemStack> items;
-        private ItemContainerContents lastSeen;
+        private Object lastSeen;
 
         private StackContainer(ItemStack stack, @Nullable Player wearer) {
             this.stack = stack;
             this.wearer = wearer;
             this.items = getItems(stack);
-            this.lastSeen = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+            this.lastSeen = HookahItemData.contents(stack);
         }
 
         private void refreshIfChangedExternally() {
-            ItemContainerContents current = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+            Object current = HookahItemData.contents(stack);
             if (current != lastSeen) {
                 items = getItems(stack);
                 lastSeen = current;
@@ -219,7 +210,7 @@ public final class WornHookah {
         @Override
         public void setChanged() {
             setItems(stack, items);
-            lastSeen = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+            lastSeen = HookahItemData.contents(stack);
         }
 
         @Override public boolean stillValid(Player player) {

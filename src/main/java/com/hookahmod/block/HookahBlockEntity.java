@@ -5,7 +5,6 @@ import com.hookahmod.item.WhiteMonsterItem;
 import com.hookahmod.item.HookahHoseItem;
 import com.hookahmod.item.HookahHoseType;
 import com.hookahmod.item.HookahTier;
-import com.hookahmod.item.WornHookah;
 import com.hookahmod.event.ActiveSessions;
 import com.hookahmod.integration.KingdomsIntegration;
 import com.hookahmod.network.HookahSyncPayload;
@@ -15,8 +14,6 @@ import com.hookahmod.smoking.HookahHost;
 import com.hookahmod.smoking.HookahProgress;
 import com.hookahmod.smoking.HookahSessions;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -30,8 +27,6 @@ import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -40,7 +35,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
-public class HookahBlockEntity extends HookahEntityBase implements HookahHost {
+public class HookahBlockEntity extends HookahStorage implements HookahHost {
 
     public static final int SLOT_HOSE = 0;
     public static final int SLOT_TOBACCO = 1;
@@ -48,13 +43,10 @@ public class HookahBlockEntity extends HookahEntityBase implements HookahHost {
     public static final int SLOT_WATER = 3;
     public static final int SLOT_COUNT = 4;
 
-    private final NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
     private final Container inventory = new HookahContainer(items, this::setChangedAndSync, this);
 
     @Nullable
     private UUID activePlayerUuid;
-
-    private HookahProgress progress = HookahProgress.EMPTY;
 
     public HookahBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.HOOKAH.get(), pos, state);
@@ -70,28 +62,10 @@ public class HookahBlockEntity extends HookahEntityBase implements HookahHost {
         }
     }
 
-    public void saveItemsToStack(ItemStack stack) {
-        stack.applyComponents(collectComponents());
-    }
-
     public void loadItemsFromStack(ItemStack stack) {
-        applyComponentsFromItemStack(stack);
+        readItemsFromStack(stack);
         progress = HookahProgress.read(stack);
         setChangedAndSync();
-    }
-
-    @Override
-    protected void applyImplicitComponents(DataComponentInput input) {
-        super.applyImplicitComponents(input);
-        input.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(items);
-    }
-
-    @Override
-    protected void collectImplicitComponents(DataComponentMap.Builder components) {
-        super.collectImplicitComponents(components);
-        components.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(items));
-        CustomData data = components().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        components.set(DataComponents.CUSTOM_DATA, WornHookah.withoutActivePlayer(progress.update(data)));
     }
 
     public void clearItemsForPickup() {
@@ -309,7 +283,9 @@ public class HookahBlockEntity extends HookahEntityBase implements HookahHost {
         ContainerHelper.saveAllItems(tag, items, lookup);
         tag.putInt("SmokeTimer", progress.smokePuffs());
         tag.putInt("WaterTimer", progress.waterPuffs());
-        tag.put("HookahProgress", progress.update(CustomData.EMPTY).copyTag());
+        var savedProgress = new CompoundTag();
+        progress.write(savedProgress);
+        tag.put("HookahProgress", savedProgress);
     }
 
     @Override

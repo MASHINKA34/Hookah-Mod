@@ -1,0 +1,5 @@
+tiny	2	0	official	named
+c	evj	net/minecraft/client/renderer/entity/EntityRenderer
+	m	(Laxk;)Lyt;	a	getEntityTexture
+c	exe	net/minecraft/client/renderer/entity/RenderLayerParent
+	m	(Laxk;)Lyt;	a	getEntityTexture

@@ -5,11 +5,8 @@ import com.hookahmod.PlatformHooks;
 import com.hookahmod.block.HookahBlockEntity;
 import com.hookahmod.registry.ModBlocks;
 import com.hookahmod.smoking.IntoxicationState;
-import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
-import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -32,14 +29,7 @@ public final class ServerEvents {
         ServerPlayerEvents.JOIN.register(IntoxicationState::sync);
         ServerPlayerEvents.AFTER_RESPAWN.register((old, player, alive) -> IntoxicationState.sync(player));
         ServerPlayerEvents.LEAVE.register(player -> ServerGameplay.release(player, false));
-        ServerLivingEntityEvents.AFTER_DEATH.register((entity, cause) -> {
-            if (entity instanceof ServerPlayer player) ServerGameplay.release(player, false);
-        });
-        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, before, after) ->
-                ServerGameplay.release(player, true));
-        ServerEntityEvents.EQUIPMENT_CHANGE.register((entity, slot, before, after) -> {
-            if (entity instanceof ServerPlayer player) ServerGameplay.equipment(player, slot, after);
-        });
+        PlayerChanges.register();
         // During runPostLoad, looking up the block above would wait on the same unfinished chunk.
         var repairs = new HashSet<HookahBlockEntity>();
         ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((be, level) -> {

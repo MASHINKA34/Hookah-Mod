@@ -2,6 +2,7 @@ package com.hookahmod.client;
 
 import com.hookahmod.HookahMod;
 import com.hookahmod.registry.ModBlockEntities;
+import com.hookahmod.registry.ModBlocks;
 import com.hookahmod.registry.ModItems;
 import com.hookahmod.registry.ModFluids;
 import com.hookahmod.registry.ModMenuTypes;
@@ -9,6 +10,7 @@ import com.hookahmod.registry.ModParticles;
 import com.hookahmod.network.OpenWornHookahPayload;
 import com.hookahmod.item.WornHookah;
 import com.hookahmod.client.particle.ColoredHookahSmokeParticle;
+import com.hookahmod.client.particle.HookahBreakParticles;
 import com.hookahmod.client.particle.SoapBubbleParticle;
 import com.hookahmod.client.trip.HashishTripManager;
 import com.hookahmod.client.trip.TripManager;
@@ -113,6 +115,9 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void onRegisterClientExtensions(RegisterClientExtensionsEvent event) {
+        event.registerBlock(new HookahBreakParticles(), ModBlocks.HOOKAH.get(), ModBlocks.HOOKAH_UPPER.get(),
+                ModBlocks.WHITE_MONSTER.get(), ModBlocks.EMPTY_WHITE_MONSTER.get());
+        HookahMod.LOGGER.debug("Registered bounded break particles for hookahs and full and empty cans");
         event.registerItem(new IClientItemExtensions() {
             private BlockEntityWithoutLevelRenderer renderer;
 

@@ -1,0 +1,50 @@
+// Keep the exact planes, angled ray tests and silhouette edges from the shared model.
+// 1.12 collides with boxes directly and has no voxel grid.
+tasks.named('prepareSharedJava', Sync) {
+    inputs.file(file('geometry.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    filesMatching('**/block/HookahShape.java') {
+        boolean grid = false
+        filter { String line ->
+            if (line.startsWith('import net.minecraft.world.phys.shapes.')) return null
+            if (line.contains('if (boxes.isEmpty()) return Shapes.empty()')) {
+                grid = true
+                return '''        return new CellShape(List.copyOf(boxes), floor, solids);
+    }
+
+    private static double coordinate(Direction.Axis axis, Vec3 point) {
+        return switch (axis) { case X -> point.x; case Y -> point.y; case Z -> point.z; };
+    }
+
+    public record CellShape(List<AxisAlignedBB> boxes, int floor, List<List<Plane>> solids) {
+        public AxisAlignedBB bounds() {
+            return boxes.stream().reduce(AxisAlignedBB::union).orElse(new AxisAlignedBB(0, 0, 0, 0, 0, 0));
+        }'''
+            }
+            if (line.contains('public @Nullable BlockHitResult clip(')) grid = false
+            if (grid) return null
+            // The constructor taking two Vec3d instances is stripped on the dedicated server.
+            line.replace('new AABB(bottom[0], top[0])', 'new AABB(bottom[0].x, bottom[0].y, bottom[0].z, top[0].x, top[0].y, top[0].z)')
+                    .replace('new AABB(bottom[i], top[i])', 'new AABB(bottom[i].x, bottom[i].y, bottom[i].z, top[i].x, top[i].y, top[i].z)')
+                    .replace('VoxelShape', 'CellShape')
+                    .replace('axis.choose(point.x, point.y, point.z)', 'coordinate(axis, point)')
+                    .replace('p.normal.get(axis)', 'coordinate(axis, p.normal)')
+                    .replace('.minmax(', '.union(')
+                    .replace('Direction.getNearest(normal.x, normal.y, normal.z)', 'Direction.getFacingFromVector((float) normal.x, (float) normal.y, (float) normal.z)')
+                    .replace('face, pos, hitNormal == null)', 'face, pos)')
+        }
+    }
+    filesMatching(['**/block/HookahBlockEntity.java', '**/block/HookahStorage.java']) {
+        filter { String line ->
+            if (line.contains('import com.hookahmod.registry.ModBlockEntities;') || line.endsWith('.BlockEntityType;')) return null
+            if (line.startsWith('import ')) return line
+            if (line.contains('super(ModBlockEntities.HOOKAH.get(),')) return '        super();'
+            if (line.contains('HookahStorage(BlockEntityType<?>')) return '    HookahStorage() {'
+            if (line.contains('super(type, pos, state);')) return '        super();'
+            if (line.contains('stack.getOrCreateTag().merge(attributes);')) {
+                return '        if (!stack.hasTag()) stack.setTag(new CompoundTag()); stack.getTag().merge(attributes);'
+            }
+            line.replaceAll(/\blevel\b/, 'world').replace('worldPosition', 'getPos()')
+        }
+    }
+    doLast { logger.info("Prepared hookah geometry, inventory and ray tests for Minecraft 1.12.2") }
+}

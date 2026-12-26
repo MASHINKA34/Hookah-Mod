@@ -1,0 +1,92 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+    id 'com.gradleup.shadow' version '8.3.8'
+    id 'xyz.wagyourtail.jvmdowngrader' version '1.3.6'
+}
+
+def game = projectDir.parentFile.name
+def root = file('../../..')
+def props = new Properties()
+new File(root, 'gradle.properties').withInputStream { props.load(it) }
+def forgeVersion = '14.23.5.2859'
+def jeiVersion = '4.24.0.1043'
+version = props.mod_version
+group = props.mod_group_id
+base.archivesName = "${props.mod_id}-forge-${game}"
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+def runRoot = file(providers.gradleProperty('hookahRunDir').getOrElse('run'))
+logger.info("Configuring Hookahs {} for Forge {} Minecraft ${game}", version, forgeVersion)
+
+def devClasses = layout.buildDirectory.dir('java8/classes')
+sourceSets {
+    legacy {
+        output.classesDirs.setFrom(devClasses)
+    }
+}
+
+minecraft {
+    mappings channel: 'stable', version: '39-1.12'
+    // LaunchWrapper only reads JEI's bundled FMLAT when JEI is in mods/.
+    // In development ForgeGradle puts it on the classpath instead.
+    accessTransformer = file('jei-dev.cfg')
+    runs {
+        configureEach {
+            workingDirectory new File(runRoot, name)
+            mods {
+                hookahmod { source sourceSets.legacy }
+            }
+            property 'forge.logging.console.level', System.getenv('LOG_LEVEL') ?: 'info'
+            property 'log4j2.formatMsgNoLookups', 'true'
+            environment 'MC_VERSION', game
+        }
+        client {}
+        client2 {
+            parent runs.client
+            args '--username', 'Dev2'
+        }
+        server { args '--nogui' }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://maven.blamejared.com'
+        content {
+            includeGroup 'mezz.jei'
+        }
+    }
+}
+
+// Forge before 40 has no Jar-in-Jar discovery. Relocate the math library to
+// keep it private even when the user's mod pack contains another JOML version.
+configurations { bundledMath }
+dependencies {
+    bundledMath 'org.joml:joml:1.10.5'
+    compileOnly 'org.joml:joml:1.10.5'
+    minecraft "net.minecraftforge:forge:${game}-${forgeVersion}"
+    compileOnly fg.deobf("mezz.jei:jei_${game}:${jeiVersion}:api")
+    runtimeOnly fg.deobf("mezz.jei:jei_${game}:${jeiVersion}")
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xmaxerrs', '2000'])
+}
+
+apply from: '../../1.15.2/forge/sources.gradle'
+apply from: 'aliases.gradle'
+apply from: '../../1.15.2/shared.gradle'
+apply from: 'geometry.gradle'
+sourceSets.main.java.srcDir('../../fabric-common/src/main/java')
+apply from: '../../1.16.5/forge/java8.gradle'
+ext.nativeObjModels = true
+apply from: '../../fabric-models.gradle'
+apply from: 'resources.gradle'
+
+// LaunchWrapper scans the JVM classpath directly. Use the complete Java 8
+// development jar, including resources, instead of the Java 17 compiler output.
+legacy.fixClasspath.set(false)
+def namedJar = tasks.named('shadeDowngradedApi', Jar)
+sourceSets.legacy.runtimeClasspath = files(namedJar) + configurations.runtimeClasspath

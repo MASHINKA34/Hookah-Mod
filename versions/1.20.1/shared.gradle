@@ -93,6 +93,9 @@ def shared = tasks.register('prepareSharedJava', Sync) {
     inputs.file(file('../../1.20.1/shared.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
     def classNames = project.findProperty('legacyClassNames') ?: [:]
     inputs.property('legacyClassNames', classNames)
+    def oldClasses = project.findProperty('classAliases112') ?: [:]
+    def oldMethods = project.findProperty('methodAliases112') ?: [:]
+    inputs.properties(oldClasses: oldClasses, oldMethods: oldMethods)
     def platformExcludes = project.findProperty('excludedPlatformSources') ?: []
     inputs.property('platformExcludes', platformExcludes)
     def legacyScreens = project.hasProperty('legacyScreens')
@@ -133,6 +136,15 @@ def shared = tasks.register('prepareSharedJava', Sync) {
                             type -> classNames.getOrDefault(type, type)
                         }
                     }
+                }
+            }
+            if (!oldClasses.isEmpty()) {
+                filter { String line ->
+                    line = line.replaceAll(/(?<![\w.])(?:(?:net\.minecraft(?:forge)?|com\.mojang)\.(?:[a-z0-9_]+\.)*)?[A-Z]\w*/) {
+                        type -> oldClasses.getOrDefault(type, type)
+                    }
+                    oldMethods.each { from, to -> line = line.replace(from, to) }
+                    line
                 }
             }
         }

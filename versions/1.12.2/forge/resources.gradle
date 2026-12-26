@@ -1,0 +1,115 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+def original = file('../../../src/main/resources')
+def recipeDir = new File(original, 'data/hookahmod/recipe')
+def langDir = new File(original, 'assets/hookahmod/lang')
+def props = new Properties()
+file('../../../gradle.properties').withInputStream { props.load(it) }
+
+// 1.12 uses subtypes for fish, dye, coal and wool. Smelting lives in GameRegistry.
+def substitutions = [
+        dried_kelp: [item: 'minecraft:reeds'],
+        copper_ingot: [item: 'minecraft:iron_nugget'],
+        glow_berries: [item: 'minecraft:apple'],
+        glow_ink_sac: [item: 'minecraft:dye', data: 0],
+        amethyst_shard: [item: 'minecraft:quartz'],
+        glistering_melon_slice: [item: 'minecraft:speckled_melon'],
+        honey_bottle: [item: 'minecraft:sugar'],
+        honeycomb: [item: 'minecraft:apple'],
+        cocoa_beans: [item: 'minecraft:dye', data: 3],
+        salmon: [item: 'minecraft:fish', data: 1],
+        cod: [item: 'minecraft:fish', data: 0],
+        coal: [item: 'minecraft:coal', data: 0]
+]
+
+tasks.named('processResources', ProcessResources) {
+    inputs.properties(version: project.version, authors: props.mod_authors, substitutions: substitutions)
+    inputs.files(file('resources.gradle'), recipeDir, langDir).withPathSensitivity(PathSensitivity.RELATIVE)
+    filteringCharset = 'UTF-8'
+    from(original) {
+        include 'assets/**', 'pack.mcmeta', 'data/hookahmod/geometry/**'
+        exclude '**/*netherite*', '**/particles/**', '**/lang/**'
+    }
+    from('../../1.21.1/common/src/main/resources/data/hookahmod/recipe') {
+        into 'assets/hookahmod/recipes'
+    }
+    filesMatching(['mcmod.info', 'version.properties']) { expand(version: project.version, authors: props.mod_authors) }
+    filesMatching('pack.mcmeta') { expand(mod_name: props.mod_name) }
+    doLast {
+        def json = new JsonSlurper()
+        def write = { File f, Object value ->
+            f.parentFile.mkdirs()
+            f.setText(JsonOutput.toJson(value), 'UTF-8')
+        }
+        def pack = new File(destinationDir, 'pack.mcmeta')
+        write(pack, [pack: [pack_format: 3, description: json.parse(pack, 'UTF-8').pack.description]])
+        def assets = new File(destinationDir, 'assets/hookahmod')
+        def languages = fileTree(langDir).matching { include '*.json' }
+        languages.each { source ->
+            def lines = []
+            json.parse(source, 'UTF-8').each { key, value ->
+                if (key.endsWith('netherite')) return
+                if (key.startsWith('block.')) key = 'tile.' + key.substring(6)
+                if (key.startsWith('item.') || key.startsWith('tile.')) key += '.name'
+                if (key.startsWith('fluid_type.')) key = key.replace('fluid_type.', 'fluid.')
+                lines.add(key + '=' + value.replace('\n', ' '))
+            }
+            def file = new File(assets, 'lang/' + source.name.replace('.json', '.lang'))
+            file.parentFile.mkdirs()
+            file.setText(lines.join('\n') + '\n', 'UTF-8')
+            logger.info("Prepared language={} entries={}", source.name, lines.size())
+        }
+
+        def states = fileTree(assets).matching { include 'blockstates/*.json' }
+        states.each { source ->
+            def model = json.parse(source, 'UTF-8')
+            def variants = [:]
+            model.variants.each { key, value ->
+                if (key.contains('tier=netherite')) return
+                value.model = value.model.replace(':block/', ':')
+                if (value.model == 'minecraft:air') value.model = 'hookahmod:invisible'
+                if (source.name == 'luxury_hookah_preview.json') {
+                    ['normal', 'leather', 'iron', 'gold', 'diamond'].each { tier ->
+                        [false, true].each { lit -> variants[key + ',has_coal=' + lit + ',tier=' + tier] = value }
+                    }
+                } else variants[key ?: 'normal'] = value
+            }
+            model.variants = variants
+            write(source, model)
+        }
+        fileTree(assets).matching { include 'models/block/*.json' }.each { source ->
+            def model = json.parse(source, 'UTF-8')
+            if (model.textures?.particle == '#can') {
+                model.textures.particle = model.textures.can
+                write(source, model)
+            }
+        }
+
+        def adapt
+        adapt = { ingredient ->
+            if (ingredient instanceof List) return ingredient.collect(adapt)
+            if (ingredient.tag == 'minecraft:wool') return [item: 'minecraft:wool', data: 32767]
+            if (!ingredient.item) throw new GradleException("Unsupported ingredient ${ingredient}")
+            if (ingredient.item.startsWith('minecraft:')) {
+                return substitutions.getOrDefault(ingredient.item.substring(10), ingredient)
+            }
+            ingredient
+        }
+        int count = 1
+        fileTree(recipeDir).matching { include '*.json' }.each { source ->
+            if (source.name in ['hookah_water_bottle.json', 'hookah_netherite.json']) return
+            def recipe = json.parseText(source.getText('UTF-8').replace('neoforge:', 'forge:'))
+            if (recipe.type in ['minecraft:smelting', 'minecraft:blasting']) return
+            def conditions = recipe.remove('forge:conditions')
+            if (conditions) recipe.conditions = conditions
+            recipe.remove('category')
+            if (recipe.key) recipe.key = recipe.key.collectEntries { k, v -> [(k): adapt(v)] }
+            if (recipe.ingredients) recipe.ingredients = recipe.ingredients.collect(adapt)
+            recipe.result.item = recipe.result.remove('id')
+            write(new File(assets, 'recipes/' + source.name), recipe)
+            count++
+        }
+        logger.lifecycle("Prepared Hookahs 1.12.2 recipes={} languages={} blockstates={}", count, languages.files.size(), states.files.size())
+    }
+}

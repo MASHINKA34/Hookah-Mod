@@ -1,0 +1,8 @@
+[{
+  "modid": "hookahmod",
+  "name": "Hookahs",
+  "description": "Craftable hookahs, wearable hoses, sixteen tobacco blends and an intoxication meter.",
+  "version": "${version}",
+  "mcversion": "1.12.2",
+  "authorList": ["${authors}"]
+}]

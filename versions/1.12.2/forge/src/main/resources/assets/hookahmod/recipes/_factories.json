@@ -1,0 +1,6 @@
+{
+  "recipes": {
+    "hookah_upgrade": "com.hookahmod.recipe.HookahUpgradeRecipe$Factory",
+    "water_bottle": "com.hookahmod.recipe.WaterBottleRecipe$Factory"
+  }
+}

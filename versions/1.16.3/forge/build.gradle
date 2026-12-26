@@ -1,0 +1,11 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+    id 'com.gradleup.shadow' version '8.3.8'
+    id 'xyz.wagyourtail.jvmdowngrader' version '1.3.6'
+}
+
+ext.forgeVersion = '34.1.0'
+ext.jeiVersion = '7.6.0.51'
+ext.earlyGecko = true
+apply from: '../../1.16.5/forge/platform.gradle'

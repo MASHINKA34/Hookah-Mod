@@ -12,6 +12,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 abstract class HookahEntityBase extends TileEntity implements ITickableTileEntity {
+    private boolean checkUpper;
+
     HookahEntityBase(TileEntityType<?> type, BlockPos pos, BlockState state) {
         // Forge sets the position and block state when attaching the tile to the chunk.
         super(type);
@@ -28,13 +30,22 @@ abstract class HookahEntityBase extends TileEntity implements ITickableTileEntit
     @Override public void tick() {
         if (level == null || isRemoved()) return;
         if (level.isClientSide) clientTick(level, worldPosition, getBlockState());
-        else serverTick(level, worldPosition, getBlockState());
+        else {
+            if (checkUpper) {
+                checkUpper = false;
+                HookahMod.LOGGER.debug("Checking upper hookah after chunk load pos={}", worldPosition);
+                repairUpper();
+            }
+            serverTick(level, worldPosition, getBlockState());
+        }
     }
 
     @Override public void onLoad() {
         super.onLoad();
         HookahMod.LOGGER.debug("Attached hookah tile pos={} client={}", worldPosition, level.isClientSide);
-        repairUpper();
+        // On Forge 34 and 35 the chunk is still being attached here. Reading
+        // its block states before the first tick waits for this same load.
+        checkUpper = !level.isClientSide;
     }
 
     @Override public CompoundNBT save(CompoundNBT tag) {

@@ -1,4 +1,5 @@
 def game = projectDir.parentFile.name
+def earlyGecko = project.findProperty('earlyGecko') ?: false
 def root = file('../../..')
 def props = new Properties()
 new File(root, 'gradle.properties').withInputStream { props.load(it) }
@@ -43,6 +44,12 @@ minecraft {
 
 repositories {
     mavenCentral()
+    if (earlyGecko) {
+        maven {
+            url = 'https://cursemaven.com'
+            content { includeModule 'curse.maven', 'geckolib-388172' }
+        }
+    }
     maven {
         url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
         content { includeModule 'software.bernie.geckolib', 'geckolib-forge-1.16.5' }
@@ -62,7 +69,8 @@ dependencies {
     bundledMath 'org.joml:joml:1.10.5'
     minecraftLibrary 'org.joml:joml:1.10.5'
     minecraft "net.minecraftforge:forge:${game}-${forgeVersion}"
-    implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.16.5:3.0.106')
+    implementation fg.deobf(earlyGecko ? 'curse.maven:geckolib-388172:3188315' :
+            'software.bernie.geckolib:geckolib-forge-1.16.5:3.0.106')
     compileOnly fg.deobf("mezz.jei:jei-${game}:${jeiVersion}:api")
     runtimeOnly fg.deobf("mezz.jei:jei-${game}:${jeiVersion}")
 }
@@ -84,8 +92,49 @@ ext.loaderAliases += [
         'registration.addRecipes(RecipeTypes.BREWING, List.of(sweetWater, whiteMonster));' :
                 'registration.addRecipes(List.of(sweetWater, whiteMonster), VanillaRecipeCategoryUid.BREWING);'
 ]
+if (earlyGecko) {
+    ext.legacySourceRoots = game == '1.16.4' ? [] : [file('../../1.16.4/forge/src/main/java')]
+    ext.legacySourceRoots += [file('../../1.16.5/forge/src/main/java'), file('../../1.16.5/common/src/main/java')]
+    ext.excludedPlatformSources += ['**/item/AnimationSync.java']
+    ext.legacyGeoFactory = true
+    ext.legacyAliases += [
+            'ServerGameplay.placeWorn(event.getPlayer(), event.getHand(), event.getHitVec())' : 'LegacyPlacement.place(event)',
+            'class HookahMouthpieceRenderer extends GeoItemRenderer<HookahMouthpieceItem>' :
+                    'class HookahMouthpieceRenderer extends LegacyMouthpieceRenderer',
+            'renderCubesOfBone(' : 'renderRecursively(',
+            'MouthpieceAttachment.capture(pose, currentItemStack, perspective)' :
+                    'captureBone(bone, pose, currentItemStack, perspective)',
+            'if (drawing != motion.drawing) {' :
+                    'if (drawing != motion.drawing) { com.hookahmod.item.HookahMouthpieceItem.playDraw(player.getItemInHand(motion.hand), drawing);'
+    ]
+}
 apply from: '../../1.18.1/shared.gradle'
 apply from: '../../1.16.5/resources.gradle'
+if (earlyGecko) {
+    // Forge 34 and 35 predate the loot_table_id condition. Match the grass
+    // block directly and retain the original independent drop chances.
+    tasks.named('processResources', ProcessResources) {
+        inputs.property('blockLootConditions', true)
+        doLast {
+            def rules = fileTree(destinationDir).matching { include 'data/hookahmod/loot_modifiers/*_seed_from_grass.json' }
+            if (rules.files.size() != 3) throw new GradleException("Expected 3 hookah seed rules, got ${rules.files.size()}")
+            rules.each { rule ->
+                def modifier = new groovy.json.JsonSlurper().parse(rule, 'UTF-8')
+                def terms = modifier.conditions.first().terms
+                terms.each { term ->
+                    def table = term.remove('loot_table_id')
+                    if (!(table in ['minecraft:blocks/grass', 'minecraft:blocks/tall_grass'])) {
+                        throw new GradleException("Unexpected seed loot table ${table} in ${rule}")
+                    }
+                    term.condition = 'minecraft:block_state_property'
+                    term.block = table.replace('minecraft:blocks/', 'minecraft:')
+                }
+                rule.setText(groovy.json.JsonOutput.toJson(modifier), 'UTF-8')
+                logger.info("Using seed rule item={} blocks={} chance={}", modifier.item, terms*.block, modifier.chance)
+            }
+        }
+    }
+}
 
 // Keep Java 17 syntax in the shared sources. Run the same Java 8 bytecode
 // in development and in the distributable jar before Forge's SRG remap.
@@ -125,6 +174,8 @@ tasks.withType(JavaExec).configureEach {
 }
 
 tasks.named('prepareSharedJava', Sync) {
+    inputs.file(file('../../1.16.5/forge/platform.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    if (earlyGecko) from('../../1.16.5/forge/src/main/java') { include '**/mixin/ArmPoseMixin.java' }
     // The Forge 1.16 destroy callback lives on the block. The shared particle
     // implementation is a static helper and no longer overrides a render API.
     filesMatching('**/client/particle/HookahBreakParticles.java') {

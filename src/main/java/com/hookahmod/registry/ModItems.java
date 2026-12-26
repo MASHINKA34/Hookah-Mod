@@ -1,6 +1,5 @@
 package com.hookahmod.registry;
 
-import com.hookahmod.HookahMod;
 import net.minecraft.core.registries.Registries;
 import com.hookahmod.item.GuidebookItem;
 import com.hookahmod.item.HookahTier;
@@ -23,13 +22,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemNameBlockItem;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.util.Unit;
-import net.minecraft.world.entity.EquipmentSlotGroup;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.component.ItemAttributeModifiers;
-import net.minecraft.world.item.component.Unbreakable;
 import org.joml.Vector3f;
 
 import java.util.function.Supplier;
@@ -50,27 +42,27 @@ public final class ModItems {
 
     public static final Supplier<HookahBlockItem> HOOKAH_LEATHER = ITEMS.register(
             "hookah_leather",
-            () -> new HookahBlockItem(ModBlocks.HOOKAH.get(), hookahProperties(HookahTier.LEATHER), HookahTier.LEATHER)
+            () -> new HookahBlockItem(ModBlocks.HOOKAH.get(), HookahProperties.forTier(HookahTier.LEATHER), HookahTier.LEATHER)
     );
 
     public static final Supplier<HookahBlockItem> HOOKAH_GOLD = ITEMS.register(
             "hookah_gold",
-            () -> new HookahBlockItem(ModBlocks.HOOKAH.get(), hookahProperties(HookahTier.GOLD), HookahTier.GOLD)
+            () -> new HookahBlockItem(ModBlocks.HOOKAH.get(), HookahProperties.forTier(HookahTier.GOLD), HookahTier.GOLD)
     );
 
     public static final Supplier<HookahBlockItem> HOOKAH_IRON = ITEMS.register(
             "hookah_iron",
-            () -> new HookahBlockItem(ModBlocks.HOOKAH.get(), hookahProperties(HookahTier.IRON), HookahTier.IRON)
+            () -> new HookahBlockItem(ModBlocks.HOOKAH.get(), HookahProperties.forTier(HookahTier.IRON), HookahTier.IRON)
     );
 
     public static final Supplier<HookahBlockItem> HOOKAH_DIAMOND = ITEMS.register(
             "hookah_diamond",
-            () -> new HookahBlockItem(ModBlocks.HOOKAH.get(), hookahProperties(HookahTier.DIAMOND), HookahTier.DIAMOND)
+            () -> new HookahBlockItem(ModBlocks.HOOKAH.get(), HookahProperties.forTier(HookahTier.DIAMOND), HookahTier.DIAMOND)
     );
 
     public static final Supplier<HookahBlockItem> HOOKAH_NETHERITE = ITEMS.register(
             "hookah_netherite",
-            () -> new HookahBlockItem(ModBlocks.HOOKAH.get(), hookahProperties(HookahTier.NETHERITE), HookahTier.NETHERITE)
+            () -> new HookahBlockItem(ModBlocks.HOOKAH.get(), HookahProperties.forTier(HookahTier.NETHERITE), HookahTier.NETHERITE)
     );
 
     public static final Supplier<ShortHookahHoseItem> SHORT_HOOKAH_HOSE = ITEMS.register(
@@ -272,25 +264,6 @@ public final class ModItems {
             "guidebook",
             () -> new GuidebookItem(new Item.Properties().stacksTo(1))
     );
-
-    private static Item.Properties hookahProperties(HookahTier tier) {
-        Item.Properties properties = new Item.Properties()
-                .stacksTo(1)
-                .component(DataComponents.UNBREAKABLE, new Unbreakable(false))
-                .attributes(ItemAttributeModifiers.builder()
-                        .add(
-                                Attributes.ARMOR,
-                                new AttributeModifier(
-                                        HookahMod.id("hookah_" + tier.getSerializedName() + "_armor"),
-                                        tier.armor(),
-                                        AttributeModifier.Operation.ADD_VALUE
-                                ),
-                                EquipmentSlotGroup.CHEST
-                        )
-                        .build());
-        if (tier.fireResistant()) properties.component(DataComponents.FIRE_RESISTANT, Unit.INSTANCE);
-        return properties;
-    }
 
     private static Item.Properties normalHookahProperties() {
         return new Item.Properties().stacksTo(1);

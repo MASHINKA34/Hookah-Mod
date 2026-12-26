@@ -29,7 +29,7 @@ public class IntoxicationGameTests {
         for (float value : new float[]{HookahConfig.relaxedThreshold, HookahConfig.highThreshold}) {
             FakePlayer player = player(helper);
             player.setHealth(5.0f);
-            player.setData(ModAttachments.INTOXICATION, value);
+            ModAttachments.intoxication(player, value);
             for (int tick = 0; tick < 120; tick++) {
                 if (tick % 20 == 0) IntoxicationState.applyBandEffects(player);
                 MobEffectInstance regeneration = player.getEffect(MobEffects.REGENERATION);
@@ -45,7 +45,7 @@ public class IntoxicationGameTests {
     @GameTest(template = "empty")
     public static void hookahDoesNotRefreshOrReplaceAnExistingStrongerRegeneration(GameTestHelper helper) {
         FakePlayer player = player(helper);
-        player.setData(ModAttachments.INTOXICATION, HookahConfig.highThreshold);
+        ModAttachments.intoxication(player, HookahConfig.highThreshold);
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 30, 1));
         IntoxicationState.applyBandEffects(player);
         helper.assertTrue(player.getEffect(MobEffects.REGENERATION).getDuration() == 30, "Existing duration must be preserved");
@@ -56,30 +56,30 @@ public class IntoxicationGameTests {
     @GameTest(template = "empty")
     public static void abyssTripSurvivesPlayerSaveAndLoad(GameTestHelper helper) {
         FakePlayer original = player(helper);
-        original.setData(ModAttachments.INTOXICATION, HookahConfig.tripThreshold);
+        ModAttachments.intoxication(original, HookahConfig.tripThreshold);
         original.addEffect(new MobEffectInstance(ModMobEffects.ABYSS_TRIP.get(), 400));
-        original.setData(ModAttachments.ABYSS_TRIP_TICKS, 20);
+        ModAttachments.abyssTicks(original, 20);
         CompoundTag saved = original.saveWithoutId(new CompoundTag());
         FakePlayer restored = player(helper);
         restored.load(saved);
-        helper.assertTrue(restored.getData(ModAttachments.ABYSS_TRIP_TICKS) == 20, "Saved timer must survive loading");
+        helper.assertTrue(ModAttachments.abyssTicks(restored) == 20, "Saved timer must survive loading");
         helper.assertTrue(restored.hasEffect(ModMobEffects.ABYSS_TRIP.get()), "Saved effect must survive loading");
         IntoxicationState.applyBandEffects(restored);
-        helper.assertTrue(restored.getData(ModAttachments.ABYSS_TRIP_TICKS) == 19, "Loaded timer must continue");
+        helper.assertTrue(ModAttachments.abyssTicks(restored) == 19, "Loaded timer must continue");
         helper.succeed();
     }
 
     @GameTest(template = "empty")
     public static void legacyAbyssEffectRecoversItsTimerAndClearsWhenSober(GameTestHelper helper) {
         FakePlayer player = player(helper);
-        player.setData(ModAttachments.INTOXICATION, HookahConfig.tripThreshold);
+        ModAttachments.intoxication(player, HookahConfig.tripThreshold);
         player.addEffect(new MobEffectInstance(ModMobEffects.ABYSS_TRIP.get(), 200));
         IntoxicationState.applyBandEffects(player);
-        helper.assertTrue(player.getData(ModAttachments.ABYSS_TRIP_TICKS) == 9, "Legacy timer must recover from effect duration");
-        player.setData(ModAttachments.INTOXICATION, 0.0f);
+        helper.assertTrue(ModAttachments.abyssTicks(player) == 9, "Legacy timer must recover from effect duration");
+        ModAttachments.intoxication(player, 0.0f);
         IntoxicationState.applyBandEffects(player);
         helper.assertTrue(!player.hasEffect(ModMobEffects.ABYSS_TRIP.get()), "Sober players must lose the trip effect");
-        helper.assertTrue(player.getData(ModAttachments.ABYSS_TRIP_TICKS) == 0, "Sober players must clear the timer");
+        helper.assertTrue(ModAttachments.abyssTicks(player) == 0, "Sober players must clear the timer");
         helper.succeed();
     }
 

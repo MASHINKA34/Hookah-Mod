@@ -1,5 +1,9 @@
 // Minecraft 1.20.1 has plural data paths and the older item stack format.
 def fabric = projectDir.name == 'fabric'
+def game = projectDir.parentFile.name
+def resourcesVersion = project.findProperty('resourceFormat') ?: 15
+def dataVersion = project.findProperty('dataFormat') ?: resourcesVersion
+def templateFree = project.hasProperty('legacySmithing')
 def original = file('../../../src/main/resources')
 def shared = file('../../1.21.1/common/src/main/resources')
 def properties = new Properties()
@@ -8,6 +12,7 @@ file('../../../gradle.properties').withInputStream { properties.load(it) }
 tasks.named('processResources', ProcessResources) {
     inputs.properties(properties.findAll { k, v -> k.startsWith('mod_') })
     inputs.property('fabric', fabric)
+    inputs.properties(game: game, resourcesVersion: resourcesVersion, dataVersion: dataVersion, templateFree: templateFree)
     from(shared) {
         eachFile { entry -> entry.path = entry.path.replace('/recipe/', '/recipes/') }
     }
@@ -22,6 +27,7 @@ tasks.named('processResources', ProcessResources) {
         filesMatching(['data/**/*.json', 'assets/**/*.json']) {
             filter { String line ->
                 line = line.replace('minecraft:blocks/short_grass', 'minecraft:blocks/grass')
+                if (templateFree) line = line.replace('minecraft:any_of', 'minecraft:alternative')
                 fabric ? line : line.replace('neoforge:', 'forge:')
             }
         }
@@ -32,13 +38,21 @@ tasks.named('processResources', ProcessResources) {
         def json = new groovy.json.JsonSlurper()
         def pack = new File(destinationDir, 'pack.mcmeta')
         def metadata = json.parse(pack, 'UTF-8')
-        metadata.pack.pack_format = 15
+        metadata.pack.pack_format = resourcesVersion
+        if (!fabric && dataVersion != resourcesVersion) {
+            metadata.pack['forge:data_pack_format'] = dataVersion
+            metadata.pack['forge:resource_pack_format'] = resourcesVersion
+        }
         pack.setText(groovy.json.JsonOutput.toJson(metadata), 'UTF-8')
         def recipes = fileTree(destinationDir).matching { include 'data/hookahmod/recipes/**/*.json' }
         int conditional = 0
         int machines = 0
         recipes.each { file ->
             def recipe = json.parse(file, 'UTF-8')
+            if (templateFree && recipe.type == 'minecraft:smithing_transform') {
+                recipe.type = 'minecraft:smithing'
+                recipe.remove('template')
+            }
             def conditions = recipe.remove(fabric ? 'neoforge:conditions' : 'forge:conditions')
             if (conditions != null) {
                 conditional++
@@ -77,6 +91,6 @@ tasks.named('processResources', ProcessResources) {
             }
             file.setText(groovy.json.JsonOutput.toJson(recipe), 'UTF-8')
         }
-        logger.lifecycle("Converted {} recipes for Minecraft 1.20.1, conditional={} Create={}", recipes.files.size(), conditional, machines)
+        logger.lifecycle("Converted {} recipes for Minecraft {}, conditional={} Create={}", recipes.files.size(), game, conditional, machines)
     }
 }

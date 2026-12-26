@@ -3,8 +3,9 @@
 def loader = projectDir.name
 def legacy = file('../common/src/main/java')
 def modern = file('../../1.21.1')
-def roots = [file('src/main/java'), legacy, new File(modern, loader + '/src/main/java'),
-             new File(modern, 'common/src/main/java'), file('../../../src/main/java')]
+def roots = [file('src/main/java'), legacy] + (project.findProperty('olderSourceRoots') ?: []) +
+        [new File(modern, loader + '/src/main/java'), new File(modern, 'common/src/main/java'),
+         file('../../../src/main/java')]
 def aliases = [
         'Properties.ofFullCopy(' : 'Properties.copy(',
         'net.minecraft.core.particles.ColorParticleOption' : 'com.hookahmod.registry.SmokeColor',
@@ -89,11 +90,16 @@ def aliases = [
 ] + loaderAliases
 
 def shared = tasks.register('prepareSharedJava', Sync) {
+    def platformExcludes = project.findProperty('excludedPlatformSources') ?: []
+    inputs.property('platformExcludes', platformExcludes)
+    def legacyScreens = project.hasProperty('legacyScreens')
+    inputs.property('legacyScreens', legacyScreens)
     inputs.property('aliases', aliases)
     inputs.files(fileTree(roots.first())).withPathSensitivity(PathSensitivity.RELATIVE)
     roots.eachWithIndex { dir, index ->
         if (index == 0) return
         from(dir) {
+            exclude platformExcludes
             def preceding = roots.take(index)
             exclude { entry -> !entry.directory && preceding.any { new File(it, entry.path).isFile() } }
             if (loader == 'forge') exclude '**/mixin/*.java'
@@ -101,6 +107,16 @@ def shared = tasks.register('prepareSharedJava', Sync) {
                 exclude '**/recipe/*BrewingRecipe.java', '**/loot/AddItemLootModifier.java', '**/integration/WhiteMonsterFluidHandler.java'
             }
             filteringCharset = 'UTF-8'
+            if (legacyScreens) {
+                filesMatching(['**/GuideScreen.java', '**/HookahScreen.java', '**/DrawMeter.java']) {
+                    filter { String line ->
+                        if (line.contains('.drawString(') || line.contains('strength.color, false);')) {
+                            line = line.replace(', false);', ');')
+                        }
+                        line
+                    }
+                }
+            }
             filter { String line ->
                 aliases.each { from, to -> line = line.replace(from, to) }
                 line

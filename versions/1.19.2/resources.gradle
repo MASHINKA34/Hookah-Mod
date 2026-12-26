@@ -1,0 +1,22 @@
+ext.legacySmithing = true
+ext.resourceFormat = 9
+ext.dataFormat = 10
+apply from: '../../1.20.1/resources.gradle'
+
+if (projectDir.name == 'forge') {
+    tasks.named('processResources', ProcessResources) {
+        doLast {
+            def json = new groovy.json.JsonSlurper()
+            ['white_monster', 'empty_white_monster'].each { name ->
+                def modelFile = new File(destinationDir, "assets/hookahmod/models/item/${name}.json")
+                def model = json.parse(modelFile, 'UTF-8')
+                // The old Forge loader only accepts transform objects. The default transform is identity.
+                if (model.base?.transform == 'identity') {
+                    model.base.remove('transform')
+                    modelFile.setText(groovy.json.JsonOutput.toJson(model), 'UTF-8')
+                    logger.info("Using default transform for {}", name)
+                }
+            }
+        }
+    }
+}

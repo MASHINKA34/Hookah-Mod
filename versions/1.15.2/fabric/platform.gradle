@@ -1,0 +1,151 @@
+def game = projectDir.parentFile.name
+def root = file('../../..')
+def props = new Properties()
+new File(root, 'gradle.properties').withInputStream { props.load(it) }
+version = props.mod_version
+group = props.mod_group_id
+base.archivesName = "${props.mod_id}-fabric-${game}"
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+logger.info("Configuring Hookahs {} for Fabric Minecraft ${game}", version)
+
+repositories { mavenCentral() }
+configurations { bundledMath }
+dependencies {
+    implementation 'org.joml:joml:1.10.5'
+    bundledMath 'org.joml:joml:1.10.5'
+    minecraft "com.mojang:minecraft:${game}"
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.20.1'
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+    // These Fabric versions have no Forge Config API Port. Use the same TOML
+    // implementation as the newer config port for existing file formats.
+    implementation 'com.electronwill.night-config:toml:3.6.5'
+    include 'com.electronwill.night-config:toml:3.6.5'
+    include 'com.electronwill.night-config:core:3.6.5'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xmaxerrs', '1000'])
+}
+
+def sharedResources = file('src/main/resources')
+loom {
+    accessWidenerPath = new File(sharedResources, 'hookahmod.accesswidener')
+    runs {
+        client { runDir 'run/client' }
+        server { runDir 'run/server' }
+    }
+}
+
+apply from: '../../1.18.2/fabric/aliases.gradle'
+apply from: '../../1.16.5/aliases.gradle'
+ext.loaderAliases.remove('BlockEntityType.Builder.of(')
+ext.excludedPlatformSources += ['**/client/LegacySocket.java', '**/BlockEntitySync.java']
+ext.legacyAliases += [
+        '.reverse()' : '.scale(-1.0)',
+        'base.getGroup()' : 'base.group',
+        'ingredient.is(ServerEvents.coffeeIngredient())' : 'ingredient.getItem().equals(ServerEvents.coffeeIngredient())',
+        'public CompoundTag getUpdateTag()' : 'public CompoundTag toClientTag(CompoundTag tag)',
+        'CompoundTag tag = super.getUpdateTag();' : 'HookahMod.LOGGER.debug("Sending hookah state to Fabric client pos={}", worldPosition);',
+        'new ClientboundBlockEntityDataPacket(worldPosition, -1, getUpdateTag())' : 'super.getUpdatePacket()',
+        'client.rendering.v1.BlockEntityRendererRegistry' : 'client.rendereregistry.v1.BlockEntityRendererRegistry',
+        'BlockEntityRendererRegistry.register(' : 'BlockEntityRendererRegistry.INSTANCE.register(',
+        'client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback' :
+                'client.rendereregistry.v1.LivingEntityFeatureRendererRegistrationCallback',
+        '(type, renderer, layers, context)' : '(type, renderer, layers)',
+        'import net.fabricmc.fabric.api.client.render.fluid.v1.SimpleFluidRenderHandler;' : '',
+        'var still = new ResourceLocation("block/water_still");' : '',
+        'var flow = new ResourceLocation("block/water_flow");' : '',
+        'var registry = FluidRenderHandlerRegistry.INSTANCE;' : '',
+        'registry.register(ModFluids.' : 'LegacyFluidRenderer.register(ModFluids.',
+        'new SimpleFluidRenderHandler(still, flow, 0xFFF4FBFF))' : '0xFFF4FBFF)',
+        'new SimpleFluidRenderHandler(still, flow, 0xFFE9F8FF))' : '0xFFE9F8FF)',
+        'import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;' :
+                'import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;',
+        'HookahBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {}' :
+                'HookahBlockEntityRenderer(BlockEntityRenderDispatcher ctx) { super(ctx); }'
+]
+ext.legacySourceRoots = [file('../../1.15.2/native/src/main/java'), file('../../1.16.5/fabric/src/main/java'), file('../../1.16.5/common/src/main/java'),
+                         file('../../1.18/fabric/src/main/java')]
+apply from: '../../1.15.2/aliases.gradle'
+ext.excludedPlatformSources += ['**/registry/ModCapabilities.java', '**/item/AnimationSync.java']
+ext.legacyAliases += [
+        'Registry.MOB_EFFECT_REGISTRY' : 'Registry.MOB_EFFECT',
+        'Registry.BLOCK_REGISTRY' : 'Registry.BLOCK',
+        'Registry.ITEM_REGISTRY' : 'Registry.ITEM',
+        'Registry.SOUND_EVENT_REGISTRY' : 'Registry.SOUND_EVENT',
+        'Registry.FLUID_REGISTRY' : 'Registry.FLUID',
+        'Registry.BLOCK_ENTITY_TYPE_REGISTRY' : 'Registry.BLOCK_ENTITY_TYPE',
+        'Registry.PARTICLE_TYPE_REGISTRY' : 'Registry.PARTICLE_TYPE',
+        'Registry.RECIPE_SERIALIZER_REGISTRY' : 'Registry.RECIPE_SERIALIZER',
+        'net.minecraft.world.item.context.BlockPlaceContext' : 'net.minecraft.world.item.BlockPlaceContext',
+        'ResourceKey<Level>' : 'net.minecraft.world.level.dimension.DimensionType',
+        'net.minecraft.world.entity.ai.attributes.Attributes' :
+                'net.minecraft.world.entity.monster.SharedMonsterAttributes',
+        'Attributes.' : 'SharedMonsterAttributes.',
+        'BaseFireBlock' : 'FireBlock',
+        'BlockBehaviour' : 'Block',
+        'net.minecraft.world.level.block.state.Block;' : 'net.minecraft.world.level.block.Block;',
+        'net.minecraftforge.common.ForgeConfigSpec' : 'com.hookahmod.config.LegacyConfigSpec',
+        'ForgeConfigSpec' : 'LegacyConfigSpec',
+        'import net.minecraftforge.fml.config.ModConfig;' : '',
+        'ModConfig event' : 'LegacyConfigSpec event',
+        'event.getSpec() == SPEC' : 'event == SPEC',
+        '@Shadow protected ClientLevel level;' : '@Shadow protected net.minecraft.world.level.Level level;',
+        'load(getBlockState(), tag);' : 'load(tag);',
+        'getWidth(), h = getHeight()' : 'getWidth(), h = this.height',
+        'this.y + getHeight()' : 'this.y + this.height',
+        'direction.z), sprite, true)' : 'direction.z), sprite)',
+        'chicken.blockPosition()' : 'new net.minecraft.core.BlockPos(chicken)',
+        'import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;' : '',
+        'ServerPlayerEvents.AFTER_RESPAWN.register((old, player, alive) -> IntoxicationState.sync(player));' : '',
+        'PlayerChanges.register();' : '',
+        'if (drawing != motion.drawing) {' :
+                'if (drawing != motion.drawing) { HookahMouthpieceRenderer.animate(player.getItemInHand(motion.hand), drawing, mc.level.getGameTime());'
+]
+if (game == '1.14.4') apply from: '../../1.14.4/fabric/aliases.gradle'
+apply from: '../../1.15.2/shared.gradle'
+apply from: '../../1.15.2/resources.gradle'
+tasks.named('prepareSharedJava', Sync) {
+    inputs.file(file('../../1.15.2/fabric/platform.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    // The equipment slot resolver still belongs to Mob on Minecraft 1.15.
+    filesMatching('**/mixin/EquipmentMixin.java') {
+        filter { String line -> line.replace('LivingEntity', 'Mob') }
+    }
+}
+sourceSets.main.java.srcDir('../../fabric-common/src/main/java')
+apply from: '../../fabric-models.gradle'
+
+tasks.named('processResources', ProcessResources) {
+    def tabKey = 'itemGroup.hookahmod.hookah'
+    inputs.property('creativeTab', tabKey)
+    filesMatching('assets/hookahmod/lang/*.json') {
+        filter { String line -> line.replace('"itemGroup.hookahmod"', '"' + tabKey + '"') }
+    }
+}
+
+apply from: '../../1.16.5/java8.gradle'
+def devJar = tasks.named('shadeDowngradedApi', Jar)
+tasks.named('remapJar') {
+    dependsOn devJar
+    inputFile = devJar.flatMap { it.archiveFile }
+}
+
+def prepareDev = tasks.register('prepareJava8', Sync) {
+    dependsOn devJar
+    from({ zipTree(devJar.get().archiveFile.get().asFile) })
+    into layout.buildDirectory.dir('java8/classes')
+    doLast { logger.lifecycle("Prepared Hookahs Java 8 classes for Fabric {}", game) }
+}
+def legacyLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
+tasks.withType(JavaExec).configureEach {
+    if (name in ['runClient', 'runServer']) {
+        dependsOn prepareDev
+        javaLauncher = legacyLauncher
+        // Loom mutates its existing FileCollection in setClasspath. Copy the
+        // providers first so the replacement cannot reference itself.
+        def gameClasspath = files(classpath.from.toList())
+        classpath = files(prepareDev) + (gameClasspath - sourceSets.main.output)
+    }
+}

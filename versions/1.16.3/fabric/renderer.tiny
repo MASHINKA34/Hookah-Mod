@@ -1,0 +1,5 @@
+tiny	2	0	official	named
+c	eem	net/minecraft/client/renderer/entity/EntityRenderer
+	m	(Lapx;)Lvk;	a	getEntityTexture
+c	egc	net/minecraft/client/renderer/entity/RenderLayerParent
+	m	(Lapx;)Lvk;	a	getEntityTexture

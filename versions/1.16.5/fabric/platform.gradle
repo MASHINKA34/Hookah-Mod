@@ -50,8 +50,9 @@ tasks.withType(JavaCompile).configureEach {
     options.compilerArgs.addAll(['-Xmaxerrs', '1000'])
 }
 
+def sharedResources = file('../../1.16.5/fabric/src/main/resources')
 loom {
-    accessWidenerPath = file('src/main/resources/hookahmod.accesswidener')
+    accessWidenerPath = new File(sharedResources, 'hookahmod.accesswidener')
     runs {
         client { runDir 'run/client' }
         server { runDir 'run/server' }
@@ -76,7 +77,6 @@ ext.legacyAliases += [
                 'client.rendereregistry.v1.LivingEntityFeatureRendererRegistrationCallback',
         '(type, renderer, layers, context)' : '(type, renderer, layers)',
         'import net.fabricmc.fabric.api.client.render.fluid.v1.SimpleFluidRenderHandler;' : '',
-        'import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;' : '',
         'var still = new ResourceLocation("block/water_still");' : '',
         'var flow = new ResourceLocation("block/water_flow");' : '',
         'var registry = FluidRenderHandlerRegistry.INSTANCE;' : '',
@@ -88,7 +88,14 @@ ext.legacyAliases += [
         'HookahBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {}' :
                 'HookahBlockEntityRenderer(BlockEntityRenderDispatcher ctx) { super(ctx); }'
 ]
-ext.legacySourceRoots = [file('../../1.18/fabric/src/main/java')]
+ext.legacySourceRoots = []
+if (game != '1.16.5') {
+    ext.legacySourceRoots += [file('../../1.16.5/fabric/src/main/java'), file('../../1.16.5/common/src/main/java')]
+    tasks.named('processResources', ProcessResources) {
+        from(sharedResources) { include 'hookahmod.accesswidener', 'hookahmod.mixins.json' }
+    }
+}
+ext.legacySourceRoots += [file('../../1.18/fabric/src/main/java')]
 apply from: '../../1.18.1/shared.gradle'
 apply from: '../../1.16.5/resources.gradle'
 tasks.named('prepareSharedJava', Sync) {

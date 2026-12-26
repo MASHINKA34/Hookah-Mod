@@ -81,7 +81,7 @@ public final class MouthpieceDrawPose {
                         player.getUUID(), motion.hand, drawing, motion.current, mc.level.getGameTime());
             }
             motion.advance(drawing);
-            if (!player.getItemInHand(motion.hand).is(ModItems.HOOKAH_MOUTHPIECE)
+            if (!player.getItemInHand(motion.hand).is(ModItems.HOOKAH_MOUTHPIECE.get())
                     || (motion.previous == 0 && motion.current == 0)) MOTIONS.remove(player);
         }
     }

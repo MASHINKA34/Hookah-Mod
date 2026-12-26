@@ -39,7 +39,7 @@ public final class MouthpieceAttachment {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.options.getCameraType().isFirstPerson()
-                && mc.player.getItemInHand(MouthpiecePosition.holdingHand(mc.player)).is(ModItems.HOOKAH_MOUTHPIECE)) {
+                && mc.player.getItemInHand(MouthpiecePosition.holdingHand(mc.player)).is(ModItems.HOOKAH_MOUTHPIECE.get())) {
             event.getProjectionMatrix().invert(WORLD_PROJECTION_INVERSE);
         }
     }
@@ -61,7 +61,7 @@ public final class MouthpieceAttachment {
             InteractionHand hand = right == (mc.player.getMainArm() == HumanoidArm.RIGHT)
                     ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
             stack = mc.player.getItemInHand(hand);
-            if (!stack.is(ModItems.HOOKAH_MOUTHPIECE)) return;
+            if (!stack.is(ModItems.HOOKAH_MOUTHPIECE.get())) return;
             // The hand has a different projection from the world, especially when zooming or sprinting.
             toWorldView(center);
             toWorldView(outside);

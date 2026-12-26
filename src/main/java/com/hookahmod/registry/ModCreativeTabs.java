@@ -1,19 +1,18 @@
 package com.hookahmod.registry;
 
-import com.hookahmod.HookahMod;
 import com.hookahmod.config.HookahClientConfig;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.function.Supplier;
 
 public final class ModCreativeTabs {
 
-    public static final DeferredRegister<CreativeModeTab> TABS =
-            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, HookahMod.MOD_ID);
+    public static final ContentRegistry<CreativeModeTab> TABS =
+            new ContentRegistry<>(Registries.CREATIVE_MODE_TAB);
 
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> HOOKAH_TAB = TABS.register(
+    public static final Supplier<CreativeModeTab> HOOKAH_TAB = TABS.register(
             "hookah_tab",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.hookahmod"))

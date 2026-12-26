@@ -36,19 +36,19 @@ public final class HookahMod {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public HookahMod(IEventBus modBus, ModContainer container) {
-        ModBlocks.BLOCKS.register(modBus);
-        ModItems.ITEMS.register(modBus);
+        ModBlocks.BLOCKS.bind(modBus);
+        ModItems.ITEMS.bind(modBus);
         ModFluids.FLUID_TYPES.register(modBus);
         ModFluids.FLUIDS.register(modBus);
-        ModBlockEntities.BLOCK_ENTITIES.register(modBus);
+        ModBlockEntities.BLOCK_ENTITIES.bind(modBus);
         ModMenuTypes.MENUS.register(modBus);
-        ModCreativeTabs.TABS.register(modBus);
-        ModSounds.SOUNDS.register(modBus);
-        ModParticles.PARTICLES.register(modBus);
+        ModCreativeTabs.TABS.bind(modBus);
+        ModSounds.SOUNDS.bind(modBus);
+        ModParticles.PARTICLES.bind(modBus);
         ModAttachments.ATTACHMENTS.register(modBus);
         ModMobEffects.MOB_EFFECTS.register(modBus);
         ModLootModifiers.LOOT_MODIFIERS.register(modBus);
-        ModRecipeSerializers.SERIALIZERS.register(modBus);
+        ModRecipeSerializers.SERIALIZERS.bind(modBus);
 
         modBus.addListener(NetworkHandler::register);
         modBus.addListener(ModCapabilities::register);

@@ -8,6 +8,7 @@ import com.hookahmod.registry.ModBlocks;
 import com.mojang.math.Transformation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.TransformationHelper;
@@ -57,7 +58,9 @@ class WhiteMonsterShapeTest {
     void placedCansMeetAtTheRimAndFollowTheModel(MinecraftServer server) throws IOException {
         var level = server.overworld();
         for (var block : List.of(ModBlocks.WHITE_MONSTER, ModBlocks.EMPTY_WHITE_MONSTER)) {
-            String name = block.getId().getPath();
+            var id = BuiltInRegistries.BLOCK.getKey(block.get());
+            assertEquals(HookahMod.MOD_ID, id.getNamespace());
+            String name = id.getPath();
             var base = model("item/" + name).getAsJsonObject("base");
             assertTrue(transform(base).isIdentity(), "Keep the original handheld size");
             for (int count = 1; count <= 3; count++) {

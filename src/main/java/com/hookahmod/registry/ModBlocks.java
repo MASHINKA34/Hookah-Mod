@@ -1,6 +1,6 @@
 package com.hookahmod.registry;
 
-import com.hookahmod.HookahMod;
+import net.minecraft.core.registries.Registries;
 import com.hookahmod.block.HookahBlock;
 import com.hookahmod.block.HookahUpperBlock;
 import com.hookahmod.block.HookahLightBlock;
@@ -13,23 +13,23 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.function.Supplier;
 
 public final class ModBlocks {
 
-    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(HookahMod.MOD_ID);
+    public static final ContentRegistry<Block> BLOCKS = new ContentRegistry<>(Registries.BLOCK);
 
-    public static final DeferredBlock<HookahLightBlock> HOOKAH_LIGHT = BLOCKS.register(
+    public static final Supplier<HookahLightBlock> HOOKAH_LIGHT = BLOCKS.register(
             "hookah_light",
             () -> new HookahLightBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.LIGHT).noLootTable())
     );
 
-    public static final DeferredBlock<HookahUpperBlock> HOOKAH_UPPER = BLOCKS.register("hookah_upper",
+    public static final Supplier<HookahUpperBlock> HOOKAH_UPPER = BLOCKS.register("hookah_upper",
             () -> new HookahUpperBlock(BlockBehaviour.Properties.of().strength(2.5F).sound(SoundType.METAL)
                     .noOcclusion().dynamicShape().noLootTable().pushReaction(PushReaction.BLOCK)));
 
-    public static final DeferredBlock<HookahBlock> HOOKAH = BLOCKS.register(
+    public static final Supplier<HookahBlock> HOOKAH = BLOCKS.register(
             "hookah",
             () -> new HookahBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL)
@@ -44,7 +44,7 @@ public final class ModBlocks {
      * separate block lets us evaluate the asset in-game without replacing any
      * of the existing hookah tiers.
      */
-    public static final DeferredBlock<LuxuryHookahPreviewBlock> LUXURY_HOOKAH_PREVIEW = BLOCKS.register(
+    public static final Supplier<LuxuryHookahPreviewBlock> LUXURY_HOOKAH_PREVIEW = BLOCKS.register(
             "luxury_hookah_preview",
             () -> new LuxuryHookahPreviewBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_PURPLE)
@@ -54,22 +54,22 @@ public final class ModBlocks {
                     .lightLevel(state -> 6))
     );
 
-    public static final DeferredBlock<ModCropBlock> TOBACCO_CROP = BLOCKS.register(
+    public static final Supplier<ModCropBlock> TOBACCO_CROP = BLOCKS.register(
             "tobacco_crop",
             () -> new ModCropBlock(cropProperties(), ModItems.TOBACCO_SEED)
     );
 
-    public static final DeferredBlock<ModCropBlock> MINT_CROP = BLOCKS.register(
+    public static final Supplier<ModCropBlock> MINT_CROP = BLOCKS.register(
             "mint_crop",
             () -> new ModCropBlock(cropProperties(), ModItems.MINT_SEED)
     );
 
-    public static final DeferredBlock<ModCropBlock> LAVENDER_CROP = BLOCKS.register(
+    public static final Supplier<ModCropBlock> LAVENDER_CROP = BLOCKS.register(
             "lavender_crop",
             () -> new ModCropBlock(cropProperties(), ModItems.LAVENDER_SEED)
     );
 
-    public static final DeferredBlock<WhiteMonsterBlock> WHITE_MONSTER = BLOCKS.register(
+    public static final Supplier<WhiteMonsterBlock> WHITE_MONSTER = BLOCKS.register(
             "white_monster",
             () -> new WhiteMonsterBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.QUARTZ)
@@ -78,7 +78,7 @@ public final class ModBlocks {
                     .noOcclusion())
     );
 
-    public static final DeferredBlock<WhiteMonsterBlock> EMPTY_WHITE_MONSTER = BLOCKS.register(
+    public static final Supplier<WhiteMonsterBlock> EMPTY_WHITE_MONSTER = BLOCKS.register(
             "empty_white_monster",
             () -> new WhiteMonsterBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.QUARTZ)

@@ -11,14 +11,14 @@ public final class MouthpiecePosition {
     private MouthpiecePosition() {}
 
     public static boolean isDrawing(Player player) {
-        return player.isUsingItem() && player.getItemInHand(player.getUsedItemHand()).is(ModItems.HOOKAH_MOUTHPIECE);
+        return player.isUsingItem() && player.getItemInHand(player.getUsedItemHand()).is(ModItems.HOOKAH_MOUTHPIECE.get());
     }
 
     public static InteractionHand holdingHand(Player player) {
         return isDrawing(player)
                 ? player.getUsedItemHand()
-                : !player.getMainHandItem().is(ModItems.HOOKAH_MOUTHPIECE)
-                && player.getOffhandItem().is(ModItems.HOOKAH_MOUTHPIECE)
+                : !player.getMainHandItem().is(ModItems.HOOKAH_MOUTHPIECE.get())
+                && player.getOffhandItem().is(ModItems.HOOKAH_MOUTHPIECE.get())
                 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
     }
 

@@ -1,0 +1,133 @@
+def game = projectDir.parentFile.name
+def root = file('../../..')
+def props = new Properties()
+new File(root, 'gradle.properties').withInputStream { props.load(it) }
+version = props.mod_version
+group = props.mod_group_id
+base.archivesName = "${props.mod_id}-forge-${game}"
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+def runRoot = file(providers.gradleProperty('hookahRunDir').getOrElse('run'))
+logger.info("Configuring Hookahs {} for Forge {} Minecraft ${game}", version, forgeVersion)
+
+def devClasses = layout.buildDirectory.dir('java8/classes')
+sourceSets {
+    legacy {
+        output.classesDirs.setFrom(devClasses)
+        runtimeClasspath += configurations.runtimeClasspath
+    }
+}
+
+minecraft {
+    mappings channel: 'official', version: game
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+    runs {
+        configureEach {
+            args '--mixin.config', 'hookahmod.forge.mixins.json'
+            workingDirectory new File(runRoot, name)
+            mods {
+                hookahmod { source sourceSets.legacy }
+            }
+            property 'forge.logging.console.level', System.getenv('LOG_LEVEL') ?: 'info'
+            // GeckoLib ships SRG refmaps. Development runs use the official method names.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', layout.buildDirectory.file('createSrgToMcp/output.srg').get().asFile.absolutePath
+        }
+        client {}
+        client2 {
+            parent runs.client
+            args '--username', 'Dev2'
+        }
+        server { args '--nogui' }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeModule 'software.bernie.geckolib', 'geckolib-forge-1.16.5' }
+    }
+    maven {
+        url = 'https://maven.blamejared.com'
+        content {
+            includeGroup 'mezz.jei'
+        }
+    }
+}
+
+// Forge before 40 has no Jar-in-Jar discovery. Relocate the math library to
+// keep it private even when the user's mod pack contains another JOML version.
+configurations { bundledMath }
+dependencies {
+    bundledMath 'org.joml:joml:1.10.5'
+    minecraftLibrary 'org.joml:joml:1.10.5'
+    minecraft "net.minecraftforge:forge:${game}-${forgeVersion}"
+    implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.16.5:3.0.106')
+    compileOnly fg.deobf("mezz.jei:jei-${game}:${jeiVersion}:api")
+    runtimeOnly fg.deobf("mezz.jei:jei-${game}:${jeiVersion}")
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xmaxerrs', '1000'])
+}
+
+apply from: '../../1.16.5/forge/classes.gradle'
+apply from: '../../1.16.5/forge/aliases.gradle'
+apply from: '../../1.18.2/forge/aliases.gradle'
+ext.excludedPlatformSources = ['**/client/LegacySocket.java']
+ext.loaderAliases += [
+        'DeferredRegister.create(Registry.MENU_REGISTRY,' : 'DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.CONTAINERS,',
+        'DeferredRegister.create(Registry.FLUID_REGISTRY,' : 'DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.FLUIDS,',
+        'ForgeRegistries.Keys.LOOT_MODIFIER_SERIALIZERS' : 'ForgeRegistries.LOOT_MODIFIER_SERIALIZERS',
+        'import mezz.jei.api.constants.RecipeTypes;' : 'import mezz.jei.api.constants.VanillaRecipeCategoryUid;',
+        'registration.addRecipes(RecipeTypes.BREWING, List.of(sweetWater, whiteMonster));' :
+                'registration.addRecipes(List.of(sweetWater, whiteMonster), VanillaRecipeCategoryUid.BREWING);'
+]
+apply from: '../../1.18.1/shared.gradle'
+apply from: '../../1.16.5/resources.gradle'
+
+// Keep Java 17 syntax in the shared sources. Run the same Java 8 bytecode
+// in development and in the distributable jar before Forge's SRG remap.
+tasks.named('jar', Jar) {
+    archiveClassifier = 'slim'
+    manifest.attributes('Implementation-Version': project.version, 'MixinConfigs': 'hookahmod.forge.mixins.json')
+}
+apply from: '../../1.16.5/java8.gradle'
+def devJar = tasks.named('shadeDowngradedApi', Jar)
+tasks.register('legacyJar', Jar) {
+    dependsOn devJar
+    from({ zipTree(devJar.get().archiveFile.get().asFile) }) { exclude 'META-INF/MANIFEST.MF' }
+    manifest.attributes('Implementation-Version': project.version, 'MixinConfigs': 'hookahmod.forge.mixins.json')
+    finalizedBy 'reobfLegacyJar'
+}
+reobf { legacyJar {} }
+tasks.named('assemble') { dependsOn tasks.named('legacyJar') }
+
+// FML treats the first MOD_CLASSES path as resources and only scans
+// subsequent paths for annotated classes.
+tasks.named('processLegacyResources', ProcessResources) {
+    dependsOn devJar
+    from({ zipTree(devJar.get().archiveFile.get().asFile) }) { exclude '**/*.class' }
+}
+def prepareDev = tasks.register('prepareJava8', Sync) {
+    dependsOn devJar
+    from({ zipTree(devJar.get().archiveFile.get().asFile) }) { include '**/*.class' }
+    into devClasses
+    doLast { logger.lifecycle("Prepared Hookahs Java 8 classes for Minecraft {}", game) }
+}
+def legacyLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
+tasks.withType(JavaExec).configureEach {
+    if (name in ['runClient', 'runClient2', 'runServer']) {
+        dependsOn prepareDev
+        javaLauncher = legacyLauncher
+    }
+}
+
+tasks.named('prepareSharedJava', Sync) {
+    // The Forge 1.16 destroy callback lives on the block. The shared particle
+    // implementation is a static helper and no longer overrides a render API.
+    filesMatching('**/client/particle/HookahBreakParticles.java') {
+        filter { String line -> line.trim() == '@Override' ? '' : line }
+    }
+}

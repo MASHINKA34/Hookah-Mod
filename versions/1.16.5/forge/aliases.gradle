@@ -1,0 +1,46 @@
+apply from: '../../1.16.5/aliases.gradle'
+ext.legacyAliases += [
+        // Forge strips ItemGroup.getDisplayName on dedicated servers.
+        'ModCreativeTabs.HOOKAH_TAB.getDisplayName()' : 'ModCreativeTabs.HOOKAH_TAB.getClass().getName()',
+        'getCloneItemStack(BlockState state, HitResult target' : 'getPickBlock(BlockState state, HitResult target',
+        'onDestroyedByPlayer(' : 'removedByPlayer(',
+        'SoundInstance.Attenuation.' : 'SoundInstance.AttenuationType.',
+        'MultiBufferSource.BufferSource' : 'MultiBufferSource.Impl',
+        'event.getPartialTicks()' : 'event.getRenderPartialTicks()',
+        'net.minecraftforge.server.ServerLifecycleHooks' : 'net.minecraftforge.fml.server.ServerLifecycleHooks',
+        'ClipContext.Block.COLLIDER' : 'ClipContext.BlockMode.COLLIDER',
+        'ClipContext.Fluid.NONE' : 'ClipContext.FluidMode.NONE',
+        'super(from, to, Block.OUTLINE, Fluid.NONE, smoker)' : 'super(from, to, BlockMode.OUTLINE, FluidMode.NONE, smoker)',
+        'Heightmap.Types.' : 'Heightmap.Type.',
+        'Deserializer<SmokeColor> READER = new Deserializer<>()' : 'IDeserializer<SmokeColor> READER = new IDeserializer<>()',
+        'org.jetbrains.annotations.Nullable' : 'javax.annotation.Nullable',
+        'import net.minecraft.world.phys.Vec3;' : '',
+        'net.minecraftforge.network.' : 'net.minecraftforge.fml.network.',
+        'net.minecraftforge.registries.RegistryObject' : 'net.minecraftforge.fml.RegistryObject',
+        'net.minecraftforge.event.server.ServerStoppingEvent' : 'net.minecraftforge.fml.event.server.ServerStoppingEvent',
+        'ServerStoppingEvent' : 'FMLServerStoppingEvent',
+        'net.minecraftforge.fml.event.config.ModConfigEvent' : 'net.minecraftforge.fml.config.ModConfig',
+        'ModConfigEvent.' : 'net.minecraftforge.fml.config.ModConfig.',
+        'state.onCaughtFire(' : 'state.catchFire(',
+        'PoseStack.Pose' : 'PoseStack.Entry',
+        ' OnPress ' : ' IPressable ',
+        'EntityViewRenderEvent.FieldOfView' : 'EntityViewRenderEvent.FOVModifier',
+        'DrawSelectionEvent' : 'DrawHighlightEvent',
+        'event.getCamera().getPosition()' : 'event.getInfo().getPosition()',
+        'stack = event.getPoseStack()' : 'stack = event.getMatrix()',
+        'event.getMultiBufferSource()' : 'event.getBuffers()',
+        'RenderLevelLastEvent' : 'RenderWorldLastEvent',
+        'TripManager.render(event.getPoseStack()' : 'TripManager.render(event.getMatrixStack()',
+        'import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;' :
+                'import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;',
+        'HookahBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {}' :
+                'HookahBlockEntityRenderer(TileEntityRendererDispatcher ctx) { super(ctx); }',
+        'import net.minecraftforge.client.IBlockRenderProperties;' : '',
+        'class HookahBreakParticles implements IBlockRenderProperties' : 'class HookahBreakParticles',
+        '@Override public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.IBlockRenderProperties> consumer)' :
+                '@Override public boolean addDestroyEffects(net.minecraft.block.BlockState state, net.minecraft.world.World level, net.minecraft.util.math.BlockPos pos, net.minecraft.client.particle.ParticleManager particles)',
+        'consumer.accept(new com.hookahmod.client.particle.HookahBreakParticles());' :
+                'return com.hookahmod.client.particle.HookahBreakParticles.addDestroyEffects(state, level, pos, particles);',
+        'public boolean addDestroyEffects(BlockState state, Level level, BlockPos pos, ParticleEngine manager)' :
+                'public static boolean addDestroyEffects(BlockState state, Level level, BlockPos pos, ParticleEngine manager)'
+]

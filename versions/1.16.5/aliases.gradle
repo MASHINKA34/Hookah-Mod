@@ -1,0 +1,78 @@
+ext.legacyAliases = [
+        // Registry.containsKey(ResourceLocation) is client-only in 1.16.
+        'Registry.ITEM.containsKey(id)' : 'Registry.ITEM.keySet().contains(id)',
+        'voxels.fill(x, y, z)' : 'voxels.setFull(x, y, z, true, true)',
+        'Mth.DEG_TO_RAD' : '((float) Math.PI / 180.0f)',
+        'Mth.HALF_PI' : '((float) Math.PI * 0.5f)',
+        'Mth.PI' : '((float) Math.PI)',
+        'addRenderableWidget(' : 'addButton(',
+        'isHoveredOrFocused()' : '(isHovered() || isFocused())',
+        'protected void containerTick()' : 'public void tick()',
+        'super.containerTick();' : 'super.tick();',
+        'this.playerInventoryTitle' : 'this.inventory.getName()',
+        'RenderSystem.setShaderColor(' : 'RenderSystem.color4f(',
+        'LightTexture.FULL_BRIGHT' : '15728880',
+        'wearer.getPosition(1).lerp(' : 'LegacyGraphics.lerp(wearer.getPosition(1), ',
+        'spring.previous.lerp(' : 'LegacyGraphics.lerp(spring.previous, ',
+        'end.lerp(join,' : 'LegacyGraphics.lerp(end, join,',
+        'a.center.lerp(' : 'LegacyGraphics.lerp(a.center, ',
+        'edge.a().lerp(' : 'com.hookahmod.client.LegacyGraphics.lerp(edge.a(), ',
+        'LegacyTransforms.matrix(RenderSystem.getModelViewMatrix()).transformPosition(point);' :
+                'LegacyGraphics.projectHand(point);',
+        'LegacyTransforms.matrix(RenderSystem.getProjectionMatrix()).transformProject(point);' : '',
+        'arm.setRotation(angles.x - (model.crouching ? 0.4f * amount : 0), angles.y, angles.z);' :
+                'LegacyGraphics.rotateArm(arm, angles, model.crouching, amount, entity.tickCount + partialTick, sign);',
+        'AnimationUtils.bobModelPart(arm, entity.tickCount + partialTick, -sign * amount);' : '',
+        'this.friction = 0.985F;' : '',
+        // Particle.tick applies a fixed 0.98 drag on these versions.
+        'this.xd += Math.sin(this.age * 0.22D' :
+                'double correction = 0.985F / 0.98F; this.xd *= correction; this.yd *= correction; this.zd *= correction; this.xd += Math.sin(this.age * 0.22D',
+        '.getEyePosition()' : '.getEyePosition(1.0F)',
+        'smoker.hasLineOfSight(' : 'smoker.canSee(',
+        'chicken.getLevel()' : 'chicken.level',
+        'Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE' : '2 | 16',
+        'true, true), smoker);' : 'true, true));',
+        // Powder snow freezing was added in 1.17. Keep slowness and mining
+        // fatigue and show snow particles where the frozen overlay would be.
+        'target.setTicksFrozen(Math.min(target.getTicksRequiredToFreeze(), target.getTicksFrozen() + seconds(1.5f * combatMult)));' :
+                'level.sendParticles(net.minecraft.core.particles.ParticleTypes.ITEM_SNOWBALL, target.getX(), target.getY() + target.getBbHeight() * .5, target.getZ(), 12, .3, .45, .3, .025);',
+        'return ItemUtils.startUsingInstantly(level, player, hand);' :
+                'player.startUsingItem(hand); return InteractionResultHolder.consume(player.getItemInHand(hand));',
+        'stack.is(allowed)' : 'stack.getItem().equals(allowed)',
+        'level.getMinBuildHeight()' : '0',
+        'JsonParser.parseReader(' : 'new JsonParser().parse(',
+        'Block.UPDATE_ALL' : '3',
+        '.scheduleTick(' : '.getBlockTicks().scheduleTick(',
+        'ParticleTypes.SMALL_FLAME' : 'ParticleTypes.FLAME',
+        'player.getLevel()' : 'player.level',
+        'recipient.getLevel()' : 'recipient.level',
+        'wearer.getLevel()' : 'wearer.level',
+        'user.getLevel()' : 'user.level',
+        'menuPlayer.getLevel()' : 'menuPlayer.level',
+        'ServerLevel server = player.level;' : 'ServerLevel server = player.getLevel();',
+        'ServerLevel level = player.level;' : 'ServerLevel level = player.getLevel();',
+        'player.getInventory()' : 'player.inventory',
+        '.getAbilities()' : '.abilities',
+        'player.isRemoved()' : 'player.removed',
+        'wearer.isRemoved()' : 'wearer.removed',
+        '.is(ModItems.' : '.getItem().equals(ModItems.',
+        '.is(Items.' : '.getItem().equals(Items.',
+        '.is(asItem())' : '.getItem().equals(asItem())',
+        '.is(mouthpiece)' : '.getItem().equals(mouthpiece)',
+        'buf.readOptional(FriendlyByteBuf::readUUID)' : 'buf.readBoolean() ? Optional.of(buf.readUUID()) : Optional.empty()',
+        '(buf, id) -> buf.writeOptional(id, FriendlyByteBuf::writeUUID)' :
+                '(buf, id) -> { buf.writeBoolean(id.isPresent()); id.ifPresent(buf::writeUUID); }',
+        'HookahBlockEntity(BlockPos pos, BlockState state)' : 'HookahBlockEntity()',
+        'super(ModBlockEntities.HOOKAH.get(), pos, state)' : 'super(ModBlockEntities.HOOKAH.get(), BlockPos.ZERO, null)',
+        'void load(CompoundTag tag)' : 'void load(BlockState blockState, CompoundTag tag)',
+        'super.load(tag)' : 'super.load(blockState, tag)',
+        'Packet<ClientGamePacketListener> getUpdatePacket()' : 'ClientboundBlockEntityDataPacket getUpdatePacket()',
+        'ClientboundBlockEntityDataPacket.create(this)' : 'new ClientboundBlockEntityDataPacket(worldPosition, -1, getUpdateTag())',
+        'net.minecraft.world.level.block.LightBlock' : 'net.minecraft.world.level.block.AirBlock',
+        'extends LightBlock' : 'extends AirBlock',
+        'registerDefaultState(defaultBlockState().setValue(LEVEL, LIGHT_LEVEL));' :
+                'com.hookahmod.HookahMod.LOGGER.debug("Registered wearable light brightness={}", LIGHT_LEVEL);',
+        'Properties.copy(Blocks.LIGHT).noDrops()' :
+                'Properties.of(Material.AIR).noCollission().noOcclusion().noDrops().lightLevel(state -> HookahLightBlock.LIGHT_LEVEL)',
+        'implements HookahRenderBounds' : 'extends HookahRenderBounds'
+]

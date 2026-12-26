@@ -1,4 +1,4 @@
-ext.resourceFormat = 8
+ext.resourceFormat = project.findProperty('resourceFormat') ?: 8
 ext.dataFormat = project.findProperty('dataFormat') ?: 9
 apply from: '../../1.19.2/resources.gradle'
 

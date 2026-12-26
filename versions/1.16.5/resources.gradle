@@ -1,0 +1,29 @@
+ext.resourceFormat = 6
+ext.dataFormat = 6
+apply from: '../../1.18.2/resources.gradle'
+
+def ingredients = [
+        'minecraft:copper_ingot': 'minecraft:iron_nugget',
+        'minecraft:glow_berries': 'minecraft:sweet_berries',
+        'minecraft:glow_ink_sac': 'minecraft:ink_sac',
+        'minecraft:amethyst_shard': 'minecraft:quartz'
+]
+tasks.named('processResources', ProcessResources) {
+    inputs.property('legacyIngredients', ingredients)
+    filesMatching('data/hookahmod/**/*.json') {
+        filter { String line ->
+            ingredients.each { item, replacement -> line = line.replace(item, replacement) }
+            line
+        }
+    }
+    doFirst { logger.info("Using Minecraft {} recipe ingredients {}", projectDir.parentFile.name, ingredients) }
+    doLast {
+        def recipes = fileTree(destinationDir).matching { include 'data/hookahmod/recipes/**/*.json' }
+        recipes.each { recipe ->
+            def text = recipe.getText('UTF-8')
+            def unknown = ingredients.keySet().find { text.contains(it) }
+            if (unknown) throw new GradleException("Unsupported ingredient ${unknown} in ${recipe}")
+        }
+        logger.lifecycle("Verified {} legacy recipes for Minecraft {}", recipes.files.size(), projectDir.parentFile.name)
+    }
+}

@@ -87,9 +87,12 @@ def aliases = [
         'ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider lookup' : 'ClientboundBlockEntityDataPacket pkt',
         'AllItems(tag, items, lookup)' : 'AllItems(tag, items)',
         'int getUseDuration(ItemStack stack, LivingEntity entity)' : 'int getUseDuration(ItemStack stack)'
-] + loaderAliases
+] + loaderAliases + (project.findProperty('legacyAliases') ?: [:])
 
 def shared = tasks.register('prepareSharedJava', Sync) {
+    inputs.file(file('../../1.20.1/shared.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    def classNames = project.findProperty('legacyClassNames') ?: [:]
+    inputs.property('legacyClassNames', classNames)
     def platformExcludes = project.findProperty('excludedPlatformSources') ?: []
     inputs.property('platformExcludes', platformExcludes)
     def legacyScreens = project.hasProperty('legacyScreens')
@@ -120,6 +123,17 @@ def shared = tasks.register('prepareSharedJava', Sync) {
             filter { String line ->
                 aliases.each { from, to -> line = line.replace(from, to) }
                 line
+            }
+            if (!classNames.isEmpty()) {
+                filesNotMatching('**/LegacyLog.java') {
+                    // Convert simple and fully qualified names in one pass. In MCP,
+                    // AbstractContainerMenu is Container, while Container is IInventory.
+                    filter { String line ->
+                        line.replaceAll(/(?<![\w.])(?:(?:net\.minecraft|com\.mojang)\.(?:[a-z0-9_]+\.)*)?[A-Z]\w*/) {
+                            type -> classNames.getOrDefault(type, type)
+                        }
+                    }
+                }
             }
         }
     }

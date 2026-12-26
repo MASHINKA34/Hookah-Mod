@@ -7,8 +7,8 @@ ext.loaderAliases += [
         'new ClipContext(start, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.WATER, smoker)' :
                 'new WaterClip(start, end, smoker)'
 ]
-def games = projectDir.parentFile.name == '1.18' ? ['1.18.1', '1.18.2'] : ['1.18.2']
-ext.compatibleRoots = games.collectMany { game ->
+def games = projectDir.parentFile.name == '1.18.1' ? ['1.18.2'] : ['1.18.1', '1.18.2']
+ext.compatibleRoots = (project.findProperty('legacySourceRoots') ?: []) + games.collectMany { game ->
     [file("../../${game}/${projectDir.name}/src/main/java"), file("../../${game}/common/src/main/java")]
 }
 apply from: '../../1.18.2/shared.gradle'

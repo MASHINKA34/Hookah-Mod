@@ -1,0 +1,20 @@
+// The Minecraft 1.16 loaders run on Java 8. Backport the named classes and
+// isolate the support library before applying the loader's final mappings.
+tasks.named('shadowJar') {
+    configurations = [project.configurations.bundledMath]
+    archiveClassifier = 'mapped'
+    exclude 'module-info.class'
+    relocate 'org.joml', 'com.hookahmod.internal.joml'
+}
+tasks.named('downgradeJar') {
+    inputFile = tasks.named('shadowJar', Jar).flatMap { it.archiveFile }
+    downgradeTo = JavaVersion.VERSION_1_8
+}
+tasks.named('shadeDowngradedApi', Jar) {
+    inputFile = tasks.named('downgradeJar', Jar).flatMap { it.archiveFile }
+    downgradeTo = JavaVersion.VERSION_1_8
+    archiveClassifier = 'dev'
+    def backportPackage = 'com/hookahmod/internal/backport/'
+    inputs.property('backportPackage', backportPackage)
+    shadePath { backportPackage }
+}

@@ -17,6 +17,16 @@ import java.util.OptionalInt;
 public final class PlatformHooks {
     private PlatformHooks() {}
 
+    public static void forcePose(ServerPlayer player, @Nullable net.minecraft.world.entity.Pose pose) {
+        HookahMod.LOGGER.debug("Changing hookah pose uuid={} pose={}", player.getUUID(), pose);
+        player.setForcedPose(pose);
+    }
+
+    public static net.minecraft.world.InteractionResult place(com.hookahmod.item.HookahBlockItem item,
+                                                              net.minecraft.world.item.context.BlockPlaceContext context) {
+        return net.neoforged.neoforge.common.CommonHooks.onPlaceItemIntoWorld(context);
+    }
+
     public static com.hookahmod.item.HookahMouthpieceItem mouthpiece(net.minecraft.world.item.Item.Properties properties) {
         return new com.hookahmod.item.HookahMouthpieceItem(properties);
     }

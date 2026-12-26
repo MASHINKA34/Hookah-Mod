@@ -35,8 +35,9 @@ minecraft {
             parent runs.client
             args '--username', 'Dev2'
         }
-        server { args '--nogui' }
+        server { args '--mixin', 'hookahmod.mixins.json', '--nogui' }
         gameTestServer {
+            args '--mixin', 'hookahmod.mixins.json'
             sources sourceSets.main, sourceSets.gameTest
             property 'forge.enabledGameTestNamespaces', 'hookahmod_tests'
         }

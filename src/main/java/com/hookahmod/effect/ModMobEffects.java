@@ -1,27 +1,27 @@
 package com.hookahmod.effect;
 
 import com.hookahmod.HookahMod;
+import com.hookahmod.registry.ContentRegistry;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.function.Supplier;
 
 public final class ModMobEffects {
+    public static final ContentRegistry<MobEffect> MOB_EFFECTS = new ContentRegistry<>(Registries.MOB_EFFECT);
 
-    public static final DeferredRegister<MobEffect> MOB_EFFECTS =
-            DeferredRegister.create(Registries.MOB_EFFECT, HookahMod.MOD_ID);
+    public static final Supplier<Holder<MobEffect>> SEA_LUCK = effect("sea_luck", SeaLuckEffect::new);
+    public static final Supplier<Holder<MobEffect>> HASHISH_TRIP = effect("hashish_trip", HashishTripEffect::new);
+    public static final Supplier<Holder<MobEffect>> PALPALYCH_TRIP = effect("palpalych_trip", PalPalychTripEffect::new);
+    public static final Supplier<Holder<MobEffect>> ABYSS_TRIP = effect("abyss_trip", AbyssTripEffect::new);
 
-    public static final DeferredHolder<MobEffect, MobEffect> SEA_LUCK =
-            MOB_EFFECTS.register("sea_luck", SeaLuckEffect::new);
-
-    public static final DeferredHolder<MobEffect, MobEffect> HASHISH_TRIP =
-            MOB_EFFECTS.register("hashish_trip", HashishTripEffect::new);
-
-    public static final DeferredHolder<MobEffect, MobEffect> PALPALYCH_TRIP =
-            MOB_EFFECTS.register("palpalych_trip", PalPalychTripEffect::new);
-
-    public static final DeferredHolder<MobEffect, MobEffect> ABYSS_TRIP =
-            MOB_EFFECTS.register("abyss_trip", AbyssTripEffect::new);
+    private static Supplier<Holder<MobEffect>> effect(String id, Supplier<MobEffect> factory) {
+        var registered = MOB_EFFECTS.register(id, factory);
+        HookahMod.LOGGER.debug("Queued hookah effect id={}", id);
+        return () -> BuiltInRegistries.MOB_EFFECT.wrapAsHolder(registered.get());
+    }
 
     private ModMobEffects() {}
 }

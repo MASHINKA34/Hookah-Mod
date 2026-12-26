@@ -21,10 +21,10 @@ public class HashishTobaccoItem extends AbstractTobaccoItem {
 
     @Override
     public void onExhale(ServerLevel level, ServerPlayer smoker, float charge, float effectMult, float combatMult) {
-        if (smoker.getEffect(ModMobEffects.HASHISH_TRIP) != null) return;
+        if (smoker.getEffect(ModMobEffects.HASHISH_TRIP.get()) != null) return;
         if (smoker.getRandom().nextFloat() >= TRIP_CHANCE) return;
 
-        smoker.addEffect(new MobEffectInstance(ModMobEffects.HASHISH_TRIP, TRIP_DURATION_TICKS, 0, false, true, true), smoker);
+        smoker.addEffect(new MobEffectInstance(ModMobEffects.HASHISH_TRIP.get(), TRIP_DURATION_TICKS, 0, false, true, true), smoker);
 
         float intensity = Mth.clamp(effectMult, 0.5f, 1.75f);
         NetworkHandler.sendToPlayer(smoker, new HashishTripPayload(TRIP_DURATION_TICKS, intensity));

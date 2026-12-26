@@ -20,10 +20,10 @@ public class PalPalychTobaccoItem extends AbstractTobaccoItem {
 
     @Override
     public void onExhale(ServerLevel level, ServerPlayer smoker, float charge, float effectMult, float combatMult) {
-        if (smoker.getEffect(ModMobEffects.PALPALYCH_TRIP) != null) return;
+        if (smoker.getEffect(ModMobEffects.PALPALYCH_TRIP.get()) != null) return;
         if (smoker.getRandom().nextFloat() >= TRIP_CHANCE) return;
 
-        smoker.addEffect(new MobEffectInstance(ModMobEffects.PALPALYCH_TRIP, DURATION_TICKS, 0, false, true, true), smoker);
+        smoker.addEffect(new MobEffectInstance(ModMobEffects.PALPALYCH_TRIP.get(), DURATION_TICKS, 0, false, true, true), smoker);
         NetworkHandler.sendToPlayer(smoker, new VideoTripPayload(DURATION_TICKS));
     }
 

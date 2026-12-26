@@ -67,7 +67,7 @@ public final class IntoxicationState {
             if (ModAttachments.abyssTicks(player) > 0) {
                 ModAttachments.abyssTicks(player, 0);
             }
-            player.removeEffect(ModMobEffects.ABYSS_TRIP);
+            player.removeEffect(ModMobEffects.ABYSS_TRIP.get());
             return;
         }
         float value = get(player);
@@ -108,13 +108,13 @@ public final class IntoxicationState {
 
     private static void tickTripVisions(ServerPlayer player, IntoxicationBand band) {
         int remaining = ModAttachments.abyssTicks(player);
-        if (!band.atLeast(IntoxicationBand.TRIP) || !player.hasEffect(ModMobEffects.ABYSS_TRIP)) {
+        if (!band.atLeast(IntoxicationBand.TRIP) || !player.hasEffect(ModMobEffects.ABYSS_TRIP.get())) {
             ModAttachments.abyssTicks(player, 0);
-            player.removeEffect(ModMobEffects.ABYSS_TRIP);
+            player.removeEffect(ModMobEffects.ABYSS_TRIP.get());
             return;
         }
         if (remaining <= 0) {
-            remaining = Math.clamp((player.getEffect(ModMobEffects.ABYSS_TRIP).getDuration() + 19) / 20,
+            remaining = Math.clamp((player.getEffect(ModMobEffects.ABYSS_TRIP.get()).getDuration() + 19) / 20,
                     1, ABYSS_TRIP_WINDOW);
         }
         ModAttachments.abyssTicks(player, remaining - 1);

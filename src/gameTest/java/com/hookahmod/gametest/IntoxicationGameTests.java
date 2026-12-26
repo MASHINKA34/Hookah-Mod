@@ -57,13 +57,13 @@ public class IntoxicationGameTests {
     public static void abyssTripSurvivesPlayerSaveAndLoad(GameTestHelper helper) {
         FakePlayer original = player(helper);
         original.setData(ModAttachments.INTOXICATION, HookahConfig.tripThreshold);
-        original.addEffect(new MobEffectInstance(ModMobEffects.ABYSS_TRIP, 400));
+        original.addEffect(new MobEffectInstance(ModMobEffects.ABYSS_TRIP.get(), 400));
         original.setData(ModAttachments.ABYSS_TRIP_TICKS, 20);
         CompoundTag saved = original.saveWithoutId(new CompoundTag());
         FakePlayer restored = player(helper);
         restored.load(saved);
         helper.assertTrue(restored.getData(ModAttachments.ABYSS_TRIP_TICKS) == 20, "Saved timer must survive loading");
-        helper.assertTrue(restored.hasEffect(ModMobEffects.ABYSS_TRIP), "Saved effect must survive loading");
+        helper.assertTrue(restored.hasEffect(ModMobEffects.ABYSS_TRIP.get()), "Saved effect must survive loading");
         IntoxicationState.applyBandEffects(restored);
         helper.assertTrue(restored.getData(ModAttachments.ABYSS_TRIP_TICKS) == 19, "Loaded timer must continue");
         helper.succeed();
@@ -73,12 +73,12 @@ public class IntoxicationGameTests {
     public static void legacyAbyssEffectRecoversItsTimerAndClearsWhenSober(GameTestHelper helper) {
         FakePlayer player = player(helper);
         player.setData(ModAttachments.INTOXICATION, HookahConfig.tripThreshold);
-        player.addEffect(new MobEffectInstance(ModMobEffects.ABYSS_TRIP, 200));
+        player.addEffect(new MobEffectInstance(ModMobEffects.ABYSS_TRIP.get(), 200));
         IntoxicationState.applyBandEffects(player);
         helper.assertTrue(player.getData(ModAttachments.ABYSS_TRIP_TICKS) == 9, "Legacy timer must recover from effect duration");
         player.setData(ModAttachments.INTOXICATION, 0.0f);
         IntoxicationState.applyBandEffects(player);
-        helper.assertTrue(!player.hasEffect(ModMobEffects.ABYSS_TRIP), "Sober players must lose the trip effect");
+        helper.assertTrue(!player.hasEffect(ModMobEffects.ABYSS_TRIP.get()), "Sober players must lose the trip effect");
         helper.assertTrue(player.getData(ModAttachments.ABYSS_TRIP_TICKS) == 0, "Sober players must clear the timer");
         helper.succeed();
     }

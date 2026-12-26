@@ -46,7 +46,7 @@ public final class HookahMod {
         ModSounds.SOUNDS.bind(modBus);
         ModParticles.PARTICLES.bind(modBus);
         ModAttachments.ATTACHMENTS.register(modBus);
-        ModMobEffects.MOB_EFFECTS.register(modBus);
+        ModMobEffects.MOB_EFFECTS.bind(modBus);
         ModLootModifiers.LOOT_MODIFIERS.register(modBus);
         ModRecipeSerializers.SERIALIZERS.bind(modBus);
 

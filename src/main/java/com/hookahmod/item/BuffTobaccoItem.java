@@ -9,10 +9,15 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 public class BuffTobaccoItem extends AbstractTobaccoItem {
 
-    public record Buff(Holder<MobEffect> effect, int amplifier, int baseSeconds) {}
+    public record Buff(Supplier<Holder<MobEffect>> effect, int amplifier, int baseSeconds) {
+        public Buff(Holder<MobEffect> effect, int amplifier, int baseSeconds) {
+            this(() -> effect, amplifier, baseSeconds);
+        }
+    }
 
     private final List<Buff> buffs;
     private final Vector3f smokeColor;
@@ -26,7 +31,7 @@ public class BuffTobaccoItem extends AbstractTobaccoItem {
     @Override
     public void onExhale(ServerLevel level, ServerPlayer smoker, float charge, float effectMult, float combatMult) {
         for (Buff b : buffs) {
-            StackingEffects.addStacked(smoker, b.effect(), b.amplifier(), b.baseSeconds(), charge, effectMult);
+            StackingEffects.addStacked(smoker, b.effect().get(), b.amplifier(), b.baseSeconds(), charge, effectMult);
         }
     }
 

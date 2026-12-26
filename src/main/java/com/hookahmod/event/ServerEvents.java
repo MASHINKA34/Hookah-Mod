@@ -142,7 +142,7 @@ public final class ServerEvents {
 
     private static void tickPalPalychTrip(MinecraftServer server) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            boolean tripping = player.hasEffect(ModMobEffects.PALPALYCH_TRIP);
+            boolean tripping = player.hasEffect(ModMobEffects.PALPALYCH_TRIP.get());
             AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
             boolean locked = speed != null && speed.getModifier(PALPALYCH_LOCK_ID) != null;
             if (tripping && !locked) {
@@ -175,8 +175,8 @@ public final class ServerEvents {
     }
 
     private static void endPalPalychTrip(ServerPlayer player) {
-        if (player.hasEffect(ModMobEffects.PALPALYCH_TRIP)) {
-            player.removeEffect(ModMobEffects.PALPALYCH_TRIP);
+        if (player.hasEffect(ModMobEffects.PALPALYCH_TRIP.get())) {
+            player.removeEffect(ModMobEffects.PALPALYCH_TRIP.get());
         }
         clearTripLock(player);
     }

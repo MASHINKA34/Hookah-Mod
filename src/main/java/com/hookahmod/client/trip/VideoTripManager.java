@@ -6,7 +6,6 @@ import com.hookahmod.effect.ModMobEffects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
 public final class VideoTripManager {
 
@@ -54,7 +53,7 @@ public final class VideoTripManager {
         if (!active) return;
         Minecraft mc = Minecraft.getInstance();
         boolean alive = mc.player != null && mc.player.isAlive() && mc.level != null
-                && mc.player.getEffect(ModMobEffects.PALPALYCH_TRIP) != null
+                && mc.player.getEffect(ModMobEffects.PALPALYCH_TRIP.get()) != null
                 && currentFrame() < FRAME_COUNT;
         if (!alive || !HookahClientConfig.videoTripEnabled()) {
             stop();
@@ -66,13 +65,12 @@ public final class VideoTripManager {
         PalPalychSoundController.tick(mc, mc.player);
     }
 
-    public static void render(RenderGuiEvent.Post event) {
+    public static void render(GuiGraphics graphics) {
         if (!active) return;
         int frame = currentFrame();
         if (frame < 0 || frame >= FRAME_COUNT) return;
 
         Minecraft mc = Minecraft.getInstance();
-        GuiGraphics graphics = event.getGuiGraphics();
         int screenWidth = mc.getWindow().getGuiScaledWidth();
         int screenHeight = mc.getWindow().getGuiScaledHeight();
         int local = frame % FRAMES_PER_SHEET;

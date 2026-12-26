@@ -19,11 +19,11 @@ public class AbyssTobaccoItem extends AbstractTobaccoItem {
 
     @Override
     public void onExhale(ServerLevel level, ServerPlayer smoker, float charge, float effectMult, float combatMult) {
-        if (smoker.hasEffect(ModMobEffects.ABYSS_TRIP)) return;
+        if (smoker.hasEffect(ModMobEffects.ABYSS_TRIP.get())) return;
         if (!IntoxicationState.band(IntoxicationState.get(smoker)).atLeast(IntoxicationBand.TRIP)) return;
         if (smoker.getRandom().nextFloat() >= TRIP_CHANCE) return;
 
-        smoker.addEffect(new MobEffectInstance(ModMobEffects.ABYSS_TRIP, TRIP_DURATION_TICKS, 0, false, true, true), smoker);
+        smoker.addEffect(new MobEffectInstance(ModMobEffects.ABYSS_TRIP.get(), TRIP_DURATION_TICKS, 0, false, true, true), smoker);
         IntoxicationState.beginAbyssTrip(smoker);
         IntoxicationState.spawnTripVision(smoker);
     }

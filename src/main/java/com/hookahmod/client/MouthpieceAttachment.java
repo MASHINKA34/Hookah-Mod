@@ -13,10 +13,6 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -24,7 +20,6 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /** The animated socket in the held item, keyed by the actual hand stack. Render-thread only. */
-@EventBusSubscriber(modid = HookahMod.MOD_ID, value = Dist.CLIENT)
 public final class MouthpieceAttachment {
     record Inlet(Vec3 point, Vec3 outward) {}
     private record Sample(Inlet inlet, long tick) {}
@@ -34,13 +29,11 @@ public final class MouthpieceAttachment {
 
     private MouthpieceAttachment() {}
 
-    @SubscribeEvent
-    public static void afterWorld(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+    public static void afterWorld(Matrix4f projection) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.options.getCameraType().isFirstPerson()
                 && mc.player.getItemInHand(MouthpiecePosition.holdingHand(mc.player)).is(ModItems.HOOKAH_MOUTHPIECE.get())) {
-            event.getProjectionMatrix().invert(WORLD_PROJECTION_INVERSE);
+            projection.invert(WORLD_PROJECTION_INVERSE);
         }
     }
 

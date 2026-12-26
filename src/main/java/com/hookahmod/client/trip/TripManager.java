@@ -23,10 +23,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -79,7 +76,7 @@ public final class TripManager {
         VISIONS.add(new Vision(type, pos, duration));
     }
 
-    public static void tick(ClientTickEvent.Post event) {
+    public static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || !mc.player.isAlive() || !HookahClientConfig.tripVisuals) {
             VISIONS.clear();
@@ -120,14 +117,11 @@ public final class TripManager {
         }
     }
 
-    public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+    public static void render(PoseStack pose, Camera camera) {
         if (!HookahClientConfig.visionsEnabled()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || VISIONS.isEmpty()) return;
 
-        PoseStack pose = event.getPoseStack();
-        Camera camera = event.getCamera();
         Vec3 cameraPos = camera.getPosition();
         MultiBufferSource.BufferSource buffer = MultiBufferSource.immediate(VISION_BUFFER);
 
@@ -149,13 +143,12 @@ public final class TripManager {
         buffer.endBatch();
     }
 
-    public static void renderScreamer(RenderGuiEvent.Post event) {
+    public static void renderScreamer(GuiGraphics graphics) {
         if (runnerScreamerTicks <= 0 || !HookahClientConfig.screamerEnabled()) return;
         if (Minecraft.getInstance().player == null) {
             runnerScreamerTicks = 0;
             return;
         }
-        GuiGraphics graphics = event.getGuiGraphics();
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
         float alpha = Mth.clamp(runnerScreamerTicks / 6.0f, 0.0f, 1.0f);

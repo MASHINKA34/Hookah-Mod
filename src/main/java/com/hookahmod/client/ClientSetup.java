@@ -58,15 +58,22 @@ public final class ClientSetup {
         NeoForge.EVENT_BUS.addListener(ClientSetup::onKeyInput);
         NeoForge.EVENT_BUS.addListener(ClientSetup::onClientTick);
         NeoForge.EVENT_BUS.addListener(HookahOutline::render);
-        NeoForge.EVENT_BUS.addListener(TripManager::render);
-        NeoForge.EVENT_BUS.addListener(TripManager::renderScreamer);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent e) -> {
+            if (e.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+                TripManager.render(e.getPoseStack(), e.getCamera());
+            }
+            if (e.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+                MouthpieceAttachment.afterWorld(e.getProjectionMatrix());
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderGuiEvent.Post e) -> TripManager.renderScreamer(e.getGuiGraphics()));
         NeoForge.EVENT_BUS.addListener(TripManager::computeFov);
         NeoForge.EVENT_BUS.addListener(TripManager::cameraAngles);
         NeoForge.EVENT_BUS.addListener(TripManager::fogColor);
         NeoForge.EVENT_BUS.addListener(HashishTripManager::computeFov);
         NeoForge.EVENT_BUS.addListener(HashishTripManager::cameraAngles);
-        NeoForge.EVENT_BUS.addListener(HashishTripManager::updateFrame);
-        NeoForge.EVENT_BUS.addListener(VideoTripManager::render);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> HashishTripManager.updateFrame(e.getPartialTick()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderGuiEvent.Post e) -> VideoTripManager.render(e.getGuiGraphics()));
     }
 
     @SubscribeEvent
@@ -159,8 +166,8 @@ public final class ClientSetup {
         if (mc.level == null) com.hookahmod.event.ActiveSessions.client().clear();
         else if (!mc.isPaused()) HookahBackLayer.tickCoalParticles(mc.level);
         HookahSmokingSound.tickLocal();
-        TripManager.tick(event);
-        HashishTripManager.tick(event);
+        TripManager.tick();
+        HashishTripManager.tick();
         VideoTripManager.tick();
     }
 }

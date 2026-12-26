@@ -8,8 +8,6 @@ import net.minecraft.client.renderer.PostChain;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
 public final class HashishTripManager {
@@ -41,7 +39,7 @@ public final class HashishTripManager {
         updateShaderUniforms(0.0f);
     }
 
-    public static void tick(ClientTickEvent.Post event) {
+    public static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || !mc.player.isAlive()) {
             clear();
@@ -52,7 +50,7 @@ public final class HashishTripManager {
         ensurePostEffect();
         if (mc.isPaused()) return;
         tickCount++;
-        MobEffectInstance effect = mc.player.getEffect(ModMobEffects.HASHISH_TRIP);
+        MobEffectInstance effect = mc.player.getEffect(ModMobEffects.HASHISH_TRIP.get());
         if (effect == null) {
             clear();
             HashishTripSoundController.stop(mc);
@@ -71,9 +69,9 @@ public final class HashishTripManager {
         return remainingTicks > 0;
     }
 
-    public static void updateFrame(RenderFrameEvent.Pre event) {
+    public static void updateFrame(net.minecraft.client.DeltaTracker timer) {
         if (remainingTicks <= 0) return;
-        updateShaderUniforms(event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        updateShaderUniforms(timer.getGameTimeDeltaPartialTick(false));
     }
 
     public static void computeFov(ViewportEvent.ComputeFov event) {

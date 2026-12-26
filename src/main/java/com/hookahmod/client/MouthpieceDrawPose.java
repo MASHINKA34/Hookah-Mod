@@ -15,8 +15,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.common.asm.enumextension.EnumProxy;
-import net.neoforged.neoforge.client.IArmPoseTransformer;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -25,9 +23,6 @@ import java.util.WeakHashMap;
 
 /** Client-side pose driven by the vanilla, multiplayer-synchronized active hand. */
 public final class MouthpieceDrawPose {
-    public static final EnumProxy<HumanoidModel.ArmPose> INHALE = new EnumProxy<>(HumanoidModel.ArmPose.class,
-            false, (IArmPoseTransformer) MouthpieceDrawPose::poseArm);
-
     private static final Map<LivingEntity, Motion> MOTIONS = new WeakHashMap<>();
     private static final Map<ItemStack, Wrist> WRISTS = new WeakHashMap<>();
     // End of the angled bite piece in the item's local Blockbench pixels.
@@ -88,7 +83,7 @@ public final class MouthpieceDrawPose {
 
     static HumanoidModel.ArmPose armPose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
         Motion motion = MOTIONS.get(entity);
-        if (motion != null && motion.hand == hand) return INHALE.getValue();
+        if (motion != null && motion.hand == hand) return ArmPoses.inhale();
         WRISTS.remove(stack);
         return null;
     }
@@ -99,7 +94,7 @@ public final class MouthpieceDrawPose {
         return motion.amount(partialTick);
     }
 
-    private static void poseArm(HumanoidModel<?> model, LivingEntity entity, HumanoidArm side) {
+    static void poseArm(HumanoidModel<?> model, LivingEntity entity, HumanoidArm side) {
         Motion motion = MOTIONS.get(entity);
         if (motion == null || !(entity instanceof AbstractClientPlayer player)) return;
         float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);

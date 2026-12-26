@@ -17,6 +17,16 @@ import java.util.OptionalInt;
 public final class PlatformHooks {
     private PlatformHooks() {}
 
+    public static com.hookahmod.item.HookahMouthpieceItem mouthpiece(net.minecraft.world.item.Item.Properties properties) {
+        return new com.hookahmod.item.HookahMouthpieceItem(properties);
+    }
+
+    public static boolean allowBaseBreak(ServerPlayer player, BlockPos pos) {
+        var level = player.serverLevel();
+        return level.mayInteract(player, pos) && !net.neoforged.neoforge.common.CommonHooks.fireBlockBreak(level,
+                player.gameMode.getGameModeForPlayer(), player, pos, level.getBlockState(pos)).isCanceled();
+    }
+
     public static boolean isClient() { return FMLEnvironment.dist == Dist.CLIENT; }
 
     public static boolean isLoaded(String modId) { return ModList.get().isLoaded(modId); }

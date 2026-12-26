@@ -27,7 +27,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.common.CommonHooks;
 import org.jetbrains.annotations.Nullable;
 
 /** The bowl and tray occupy the next block cell. All item storage and actions belong to the base. */
@@ -83,9 +82,7 @@ public final class HookahUpperBlock extends Block {
         if (!event.getState().is(ModBlocks.HOOKAH_UPPER.get()) || !(event.getPlayer() instanceof ServerPlayer player)) return;
         BlockPos base = event.getPos().below();
         if (!player.serverLevel().getBlockState(base).is(ModBlocks.HOOKAH.get())) return;
-        var level = player.serverLevel();
-        boolean allowed = level.mayInteract(player, base) && !CommonHooks.fireBlockBreak(level,
-                player.gameMode.getGameModeForPlayer(), player, base, level.getBlockState(base)).isCanceled();
+        boolean allowed = com.hookahmod.PlatformHooks.allowBaseBreak(player, base);
         if (!allowed) event.setCanceled(true);
         HookahMod.LOGGER.debug("Checked upper hookah break player={} base={} allowed={}", player.getUUID(), base, allowed);
     }

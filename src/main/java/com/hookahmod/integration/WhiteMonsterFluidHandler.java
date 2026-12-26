@@ -40,7 +40,7 @@ public final class WhiteMonsterFluidHandler implements IFluidHandlerItem {
 
     @Override
     public boolean isFluidValid(int tank, FluidStack stack) {
-        return tank == 0 && stack.is(ModFluids.WHITE_MONSTER.get());
+        return tank == 0 && stack.getFluid() == ModFluids.WHITE_MONSTER.get();
     }
 
     @Override
@@ -48,7 +48,7 @@ public final class WhiteMonsterFluidHandler implements IFluidHandlerItem {
         if (container.getCount() != 1
                 || !container.is(ModItems.EMPTY_WHITE_MONSTER.get())
                 || resource.getAmount() < CAPACITY
-                || !resource.is(ModFluids.WHITE_MONSTER.get())) {
+                || resource.getFluid() != ModFluids.WHITE_MONSTER.get()) {
             return 0;
         }
         if (action.execute()) {
@@ -59,7 +59,7 @@ public final class WhiteMonsterFluidHandler implements IFluidHandlerItem {
 
     @Override
     public FluidStack drain(FluidStack resource, IFluidHandler.FluidAction action) {
-        if (!resource.is(ModFluids.WHITE_MONSTER.get()) || resource.getAmount() < CAPACITY) {
+        if (resource.getFluid() != ModFluids.WHITE_MONSTER.get() || resource.getAmount() < CAPACITY) {
             return FluidStack.EMPTY;
         }
         return drain(CAPACITY, action);

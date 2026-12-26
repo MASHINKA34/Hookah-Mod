@@ -85,7 +85,7 @@ public final class ModItems {
 
     public static final Supplier<HookahMouthpieceItem> HOOKAH_MOUTHPIECE = ITEMS.register(
             "hookah_mouthpiece",
-            () -> new HookahMouthpieceItem(new Item.Properties().stacksTo(1))
+            () -> com.hookahmod.PlatformHooks.mouthpiece(new Item.Properties().stacksTo(1))
     );
 
     public static final Supplier<HookahTobaccoItem> HOOKAH_TOBACCO = ITEMS.register(

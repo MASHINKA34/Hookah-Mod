@@ -41,6 +41,13 @@ public final class HookahUpperBlock extends Block {
     @Override
     protected RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
 
+    // The thin tray and bowl never cover a full face. Light workers must not
+    // load the base chunk via getShape while the server is waiting for them.
+    @Override
+    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+        return true;
+    }
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         BlockState base = level.getBlockState(pos.below());

@@ -11,6 +11,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.HitResult;
@@ -22,6 +23,20 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("hookahmod_tests")
 @PrefixGameTestTemplate(false)
 public class HookahShapeGameTest {
+    @GameTest(template = "empty")
+    public static void upperLightingDoesNotReadTheBaseChunk(GameTestHelper helper) {
+        var upper = ModBlocks.HOOKAH_UPPER.get().defaultBlockState();
+        var isolated = (BlockGetter) java.lang.reflect.Proxy.newProxyInstance(
+                BlockGetter.class.getClassLoader(), new Class<?>[]{BlockGetter.class}, (proxy, method, args) -> {
+                    throw new AssertionError("Hookah lighting queried the world via " + method.getName());
+                });
+        int opacity = upper.getLightBlock(isolated, BlockPos.ZERO);
+        HookahMod.LOGGER.debug("Tested hookah lighting without loading a chunk opacity={}", opacity);
+        helper.assertTrue(opacity == 0 && upper.propagatesSkylightDown(isolated, BlockPos.ZERO),
+                "The upper bowl must transmit skylight");
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void bowlTrayCharcoalAndSocketFollowTheirVisibleParts(GameTestHelper helper) {
         BlockPos base = helper.absolutePos(new BlockPos(1,1,1));

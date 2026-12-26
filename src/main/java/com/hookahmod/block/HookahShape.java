@@ -145,19 +145,47 @@ public final class HookahShape {
             top[i] = transform.apply(new Vec3(x[i], high, z[i])).scale(1.0 / 16);
         }
         Vec3 rise = top[0].subtract(bottom[0]).normalize();
-        Vec3[] side = new Vec3[n];
+        return section(bottom, top, rise, sideNormals(bottom, top), null, true);
+    }
+
+    /** Each column is a stack of horizontal rings in block coordinates, bottom first. */
+    static HookahShape fromRings(Vec3[][]... columns) {
+        List<Part> parts = new ArrayList<>();
+        Vec3 up = new Vec3(0, 1, 0);
+        for (Vec3[][] rings : columns) {
+            Vec3[] previous = null;
+            for (int i = 1; i < rings.length; i++) {
+                Vec3[] side = sideNormals(rings[i-1], rings[i]);
+                parts.add(section(rings[i-1], rings[i], up, side, previous, i == rings.length - 1));
+                previous = side;
+            }
+        }
+        return new HookahShape(parts);
+    }
+
+    private static Vec3[] sideNormals(Vec3[] bottom, Vec3[] top) {
+        Vec3[] side = new Vec3[bottom.length];
+        for (int i = 0; i < bottom.length; i++) {
+            Vec3 along = bottom[(i+1) % bottom.length].subtract(bottom[i]);
+            side[i] = top[i].subtract(bottom[i]).normalize().cross(along).normalize();
+        }
+        return side;
+    }
+
+    private static Part section(Vec3[] bottom, Vec3[] top, Vec3 rise, Vec3[] side, @Nullable Vec3[] below, boolean last) {
+        int n = bottom.length;
         List<Plane> planes = new ArrayList<>(n + 2);
         planes.add(new Plane(rise, rise.dot(top[0])));
         planes.add(new Plane(rise.reverse(), -rise.dot(bottom[0])));
         for (int i = 0; i < n; i++) {
-            side[i] = rise.cross(bottom[(i+1) % n].subtract(bottom[i])).normalize();
             planes.add(new Plane(side[i], side[i].dot(bottom[i])));
         }
         List<Edge> edges = new ArrayList<>(3*n);
         for (int i = 0; i < n; i++) {
             int next = (i+1) % n;
-            edges.add(new Edge(bottom[i], bottom[next], side[i], rise.reverse()));
-            edges.add(new Edge(top[i], top[next], side[i], rise));
+            // A shared ring separates two side faces, not a pair of exposed end caps.
+            edges.add(new Edge(bottom[i], bottom[next], side[i], below == null ? rise.reverse() : below[i]));
+            if (last) edges.add(new Edge(top[i], top[next], side[i], rise));
             edges.add(new Edge(top[i], bottom[i], side[i], side[(i+n-1) % n]));
         }
         AABB bounds = new AABB(bottom[0], top[0]);

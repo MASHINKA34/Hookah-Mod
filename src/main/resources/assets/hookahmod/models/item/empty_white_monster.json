@@ -5,7 +5,8 @@
     "particle": "hookahmod:block/empty_white_monster_side"
   },
   "base": {
-    "parent": "hookahmod:block/empty_white_monster"
+    "parent": "hookahmod:block/empty_white_monster",
+    "transform": "identity"
   },
   "perspectives": {
     "gui": {

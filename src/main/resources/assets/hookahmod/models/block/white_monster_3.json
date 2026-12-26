@@ -8,18 +8,24 @@
     "left": {
       "parent": "hookahmod:block/white_monster",
       "transform": {
+        "origin": [0, -0.5, 0],
+        "scale": 1.4545455,
         "translation": [-0.234375, 0, 0.171875]
       }
     },
     "right": {
       "parent": "hookahmod:block/white_monster",
       "transform": {
+        "origin": [0, -0.5, 0],
+        "scale": 1.4545455,
         "translation": [0.234375, 0, 0.171875]
       }
     },
     "back": {
       "parent": "hookahmod:block/white_monster",
       "transform": {
+        "origin": [0, -0.5, 0],
+        "scale": 1.4545455,
         "translation": [0.0, 0, -0.234375]
       }
     }

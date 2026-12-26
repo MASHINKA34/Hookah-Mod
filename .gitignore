@@ -9,6 +9,8 @@ run-data/
 *.iml
 .vscode/
 .eclipse/
+/_agent/
+/.claude/
 bin/
 *.class
 *.log

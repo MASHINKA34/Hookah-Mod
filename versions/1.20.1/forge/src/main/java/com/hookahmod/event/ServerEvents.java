@@ -1,7 +1,6 @@
 package com.hookahmod.event;
 
 import com.hookahmod.recipe.WhiteMonsterBrewingRecipe;
-import com.hookahmod.recipe.SweetWaterBrewingRecipe;
 import com.hookahmod.smoking.IntoxicationState;
 import com.hookahmod.registry.ModItems;
 import net.minecraft.world.level.block.ComposterBlock;
@@ -58,7 +57,7 @@ public final class ServerEvents {
 
     public static void registerBrewingRecipes() {
         com.hookahmod.HookahMod.LOGGER.info("Registering hookah brewing recipes and compostable seeds");
-        BrewingRecipeRegistry.addRecipe(new SweetWaterBrewingRecipe());
+        BrewingOrder.registerSweetWater();
         BrewingRecipeRegistry.addRecipe(new WhiteMonsterBrewingRecipe(ServerGameplay.coffeeIngredient()));
         ComposterBlock.COMPOSTABLES.put(ModItems.TOBACCO_SEED.get(), .3f);
         ComposterBlock.COMPOSTABLES.put(ModItems.MINT_SEED.get(), .3f);

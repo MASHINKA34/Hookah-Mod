@@ -57,6 +57,10 @@ tasks.named('processResources', ProcessResources) {
             if (recipe.result instanceof Map && recipe.result.id) {
                 recipe.result.item = recipe.result.remove('id')
             }
+            if (fabric && recipe.type in ['minecraft:smelting', 'minecraft:blasting'] && recipe.result instanceof Map) {
+                recipe['hookahmod:count'] = recipe.result.count ?: 1
+                recipe.result = recipe.result.item
+            }
             if (recipe.type.startsWith('create:')) {
                 machines++
                 recipe.ingredients.findAll { it.fluid }.each {

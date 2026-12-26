@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.hookahmod.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "BrewingBottleSlotMixin",
+    "BrewingStandMixin",
+    "ChickenMixin",
+    "CookingRecipeMixin",
+    "FurnaceMixin",
+    "PlayerPoseMixin",
+    "PotionBrewingMixin"
+  ],
+  "client": [
+    "ArmPoseMixin",
+    "CameraMixin",
+    "FogMixin",
+    "FovMixin",
+    "ParticleEngineMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

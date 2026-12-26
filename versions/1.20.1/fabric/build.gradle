@@ -1,0 +1,104 @@
+plugins {
+    id 'fabric-loom' version '1.8.13'
+}
+
+def root = file('../../..')
+def props = new Properties()
+new File(root, 'gradle.properties').withInputStream { props.load(it) }
+version = props.mod_version
+group = props.mod_group_id
+base.archivesName = "${props.mod_id}-fabric-1.20.1"
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+logger.info("Configuring Hookahs {} for Fabric Minecraft 1.20.1", version)
+
+repositories {
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeModule 'maven.modrinth', 'forge-config-api-port' }
+    }
+    maven {
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content {
+            includeGroup 'software.bernie.geckolib'
+            includeGroup 'com.eliotlash.mclib'
+        }
+    }
+    maven {
+        url = 'https://maven.blamejared.com'
+        content {
+            includeGroup 'mezz.jei'
+        }
+    }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.20.1'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.20.1'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.92.13+1.20.1'
+    modImplementation 'maven.modrinth:forge-config-api-port:v8.0.3-1.20.1-Fabric'
+    modImplementation 'software.bernie.geckolib:geckolib-fabric-1.20.1:4.4.9'
+    modCompileOnly 'mezz.jei:jei-1.20.1-fabric-api:15.20.0.105'
+    modRuntimeOnly('mezz.jei:jei-1.20.1-fabric:15.20.0.105') { transitive = false }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/hookahmod.accesswidener')
+    runs {
+        client { runDir 'run/client' }
+        server { runDir 'run/server' }
+    }
+}
+
+ext.loaderAliases = [
+        'fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry' : 'fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry',
+        'fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents' : 'fuzs.forgeconfigapiport.api.config.v2.ModConfigEvents',
+        'NeoForgeModConfigEvents.' : 'ModConfigEvents.',
+        'NeoForgeConfigRegistry.' : 'ForgeConfigRegistry.',
+        'net.neoforged.fml.config.ModConfig' : 'net.minecraftforge.fml.config.ModConfig',
+        'net.fabricmc.fabric.api.loot.v3.' : 'net.fabricmc.fabric.api.loot.v2.',
+        '(key, table, source, registries) -> {' : '(resources, manager, id, table, source) -> {',
+        'var id = key.location();' : '',
+        '"blocks/short_grass"' : '"blocks/grass"',
+        'private void hookahmod$ingredient(' : 'private static void hookahmod$ingredient(',
+        'private void hookahmod$hasMix(' : 'private static void hookahmod$hasMix(',
+        'private void hookahmod$mix(' : 'private static void hookahmod$mix(',
+        'context.tickCounter()' : 'context.tickDelta()',
+        'class HookahMouthpieceItem extends Item implements GeoItem' : 'class HookahMouthpieceItem extends FabricAnimatedItem',
+        'var mouthpiece = new HookahMouthpieceRenderer();' :
+                'var mouthpiece = software.bernie.geckolib.animatable.client.RenderProvider.of(ModItems.HOOKAH_MOUTHPIECE.get()).getCustomRenderer();',
+        'ServerPlayerEvents.JOIN.register(IntoxicationState::sync);' :
+                'net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((connection, sender, server) -> IntoxicationState.sync(connection.player));',
+        'ServerPlayerEvents.LEAVE.register(player -> ServerGameplay.release(player, false));' :
+                'net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((connection, server) -> ServerGameplay.release(connection.player, false));',
+        'super(base);' : 'this.wrapped = base;',
+        'var top = context.topLevelId();' : 'var id = context.id();',
+        'top != null && ModelResourceLocation.INVENTORY_VARIANT.equals(top.variant())' :
+                'id instanceof ModelResourceLocation top && "inventory".equals(top.getVariant())',
+        'var id = item ? top.id() : context.resourceId();' : '',
+        'ResourceLocation.parse(' : 'new ResourceLocation(',
+        'sprite.getU(vertices[' : 'sprite.getU(16.0 * vertices[',
+        'sprite.getV(vertices[' : 'sprite.getV(16.0 * vertices[',
+        'net.neoforged.neoforge.common.ModConfigSpec' : 'net.minecraftforge.common.ForgeConfigSpec',
+        'ModConfigSpec' : 'ForgeConfigSpec',
+        'net.neoforged.fml.event.config.ModConfigEvent' : 'net.minecraftforge.fml.config.ModConfig',
+        'ModConfigEvent.Loading event' : 'ModConfig event',
+        'ModConfigEvent.Reloading event' : 'ModConfig event',
+        'event.getConfig().getSpec()' : 'event.getSpec()',
+        'CreativeModeTab.builder()' : 'net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup.builder()',
+        'new SimpleParticleType(false)' : 'net.fabricmc.fabric.api.particle.v1.FabricParticleTypes.simple(false)',
+        'net.neoforged.neoforge.client.event.ViewportEvent' : 'com.hookahmod.client.ViewportEvent',
+        'net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions' : 'com.hookahmod.client.BreakEffects',
+        'implements IClientBlockExtensions' : 'implements BreakEffects',
+        'new BlockParticleOption(ParticleTypes.BLOCK, state).setPos(pos)' : 'new BlockParticleOption(ParticleTypes.BLOCK, state)',
+        'ResourceLocation.fromNamespaceAndPath(' : 'new ResourceLocation(',
+        'ResourceLocation.withDefaultNamespace(' : 'new ResourceLocation('
+]
+apply from: '../shared.gradle'
+apply from: '../resources.gradle'
+sourceSets.main.java.srcDir('../../fabric-common/src/main/java')
+apply from: '../../fabric-models.gradle'

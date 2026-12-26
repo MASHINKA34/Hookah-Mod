@@ -55,6 +55,9 @@ loom {
 def original = new File(root, 'src/main')
 def common = file('../common/src/main')
 def aliases = [
+        'net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions' : 'com.hookahmod.client.BreakEffects',
+        'implements IClientBlockExtensions' : 'implements BreakEffects',
+        'new BlockParticleOption(ParticleTypes.BLOCK, state).setPos(pos)' : 'new BlockParticleOption(ParticleTypes.BLOCK, state)',
         'net.neoforged.fml.event.config.ModConfigEvent' : 'net.neoforged.fml.config.ModConfig',
         'ModConfigEvent.Loading event' : 'ModConfig event',
         'ModConfigEvent.Reloading event' : 'ModConfig event',

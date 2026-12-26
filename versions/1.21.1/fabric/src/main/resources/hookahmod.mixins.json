@@ -14,7 +14,8 @@
     "ArmPoseMixin",
     "CameraMixin",
     "FogMixin",
-    "FovMixin"
+    "FovMixin",
+    "ParticleEngineMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

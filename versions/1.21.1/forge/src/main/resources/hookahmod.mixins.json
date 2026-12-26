@@ -4,7 +4,8 @@
   "package": "com.hookahmod.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "GuiMixin"
+    "GuiMixin",
+    "ParticleEngineMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -17,6 +17,16 @@ import java.util.OptionalInt;
 public final class PlatformHooks {
     private PlatformHooks() {}
 
+    public static boolean shouldReleaseOnRemoval(Level level) {
+        return !level.isClientSide && !level.restoringBlockSnapshots;
+    }
+
+    public static void igniteTnt(Level level, BlockPos pos, net.minecraft.core.Direction side,
+                                 ServerPlayer smoker, BlockState state) {
+        HookahMod.LOGGER.debug("Igniting TNT player={} pos={} side={}", smoker.getUUID(), pos, side);
+        state.onCaughtFire(level, pos, side, smoker);
+    }
+
     public static void forcePose(ServerPlayer player, @Nullable net.minecraft.world.entity.Pose pose) {
         HookahMod.LOGGER.debug("Changing hookah pose uuid={} pose={}", player.getUUID(), pose);
         player.setForcedPose(pose);

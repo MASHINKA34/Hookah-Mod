@@ -110,7 +110,7 @@ public class CombatTobaccoItem extends AbstractTobaccoItem {
         BlockState hitState = level.getBlockState(hitPos);
         if (hitState.getBlock() instanceof TntBlock) {
             if (SmokeBlockChanges.remove(level, smoker, hitPos)) {
-                hitState.onCaughtFire(level, hitPos, face, smoker);
+                com.hookahmod.PlatformHooks.igniteTnt(level, hitPos, face, smoker, hitState);
             }
             return;
         }

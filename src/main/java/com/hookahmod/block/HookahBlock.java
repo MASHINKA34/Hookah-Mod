@@ -68,7 +68,7 @@ public class HookahBlock extends HorizontalDirectionalBlock implements EntityBlo
     public static final com.mojang.serialization.MapCodec<HookahBlock> CODEC = simpleCodec(HookahBlock::new);
 
     public HookahBlock(Properties props) {
-        super(props);
+        super(props.pushReaction(PushReaction.BLOCK));
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
                 .setValue(HAS_COAL, false)
@@ -139,11 +139,6 @@ public class HookahBlock extends HorizontalDirectionalBlock implements EntityBlo
     @Override
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
-    }
-
-    @Override
-    public PushReaction getPistonPushReaction(BlockState state) {
-        return PushReaction.BLOCK;
     }
 
     @Override
@@ -297,7 +292,7 @@ public class HookahBlock extends HorizontalDirectionalBlock implements EntityBlo
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock())) {
-            if (!level.isClientSide && !level.restoringBlockSnapshots
+            if (PlatformHooks.shouldReleaseOnRemoval(level)
                     && level.getBlockEntity(pos) instanceof HookahBlockEntity be) {
                 be.releaseMouthpiece();
             }

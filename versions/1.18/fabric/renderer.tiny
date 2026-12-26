@@ -1,0 +1,5 @@
+tiny	2	0	official	named
+c	euc	net/minecraft/client/renderer/entity/EntityRenderer
+	m	(Lawt;)Lyh;	a	getEntityTexture
+c	evx	net/minecraft/client/renderer/entity/RenderLayerParent
+	m	(Lawt;)Lyh;	a	getEntityTexture

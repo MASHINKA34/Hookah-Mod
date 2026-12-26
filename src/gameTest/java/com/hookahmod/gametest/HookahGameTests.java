@@ -939,7 +939,8 @@ public class HookahGameTests {
         }
     }
 
-    @GameTest(template = "empty", timeoutTicks = 60)
+    // These tests set the same global option for three ticks. They must run in separate batches.
+    @GameTest(batch = "hookahmod_tests.chicken_enabled", template = "empty", timeoutTicks = 60)
     public static void chickenPoopIsDroppedWhileItsChanceIsPositive(GameTestHelper helper) {
         float previous = HookahConfig.chickenPoopChance;
         HookahConfig.chickenPoopChance = 1.0f;
@@ -947,14 +948,19 @@ public class HookahGameTests {
         Chicken chicken = helper.spawn(EntityType.CHICKEN, new BlockPos(1, 2, 1));
         chicken.eggTime = 1;
         helper.runAfterDelay(3, () -> {
-            HookahConfig.chickenPoopChance = previous;
-            ChickenPoopHandler.syncRegistration();
-            helper.assertTrue(droppedPoop(helper), "A laying chicken must drop poop at chance 1");
+            try {
+                HookahMod.LOGGER.debug("Verifying chicken drop chance={} previous={}", HookahConfig.chickenPoopChance, previous);
+                helper.assertTrue(HookahConfig.chickenPoopChance == 1.0f, "Chicken chance changed while waiting for the egg");
+                helper.assertTrue(droppedPoop(helper), "A laying chicken must drop poop at chance 1");
+            } finally {
+                HookahConfig.chickenPoopChance = previous;
+                ChickenPoopHandler.syncRegistration();
+            }
             helper.succeed();
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 60)
+    @GameTest(batch = "hookahmod_tests.chicken_disabled", template = "empty", timeoutTicks = 60)
     public static void chickenPoopStopsWhenItsChanceIsZero(GameTestHelper helper) {
         float previous = HookahConfig.chickenPoopChance;
         HookahConfig.chickenPoopChance = 0.0f;
@@ -962,9 +968,14 @@ public class HookahGameTests {
         Chicken chicken = helper.spawn(EntityType.CHICKEN, new BlockPos(1, 2, 1));
         chicken.eggTime = 1;
         helper.runAfterDelay(3, () -> {
-            HookahConfig.chickenPoopChance = previous;
-            ChickenPoopHandler.syncRegistration();
-            helper.assertTrue(!droppedPoop(helper), "Chance 0 must unhook the listener entirely");
+            try {
+                HookahMod.LOGGER.debug("Verifying chicken drop chance={} previous={}", HookahConfig.chickenPoopChance, previous);
+                helper.assertTrue(HookahConfig.chickenPoopChance == 0.0f, "Chicken chance changed while waiting for the egg");
+                helper.assertTrue(!droppedPoop(helper), "Chance 0 must unhook the listener entirely");
+            } finally {
+                HookahConfig.chickenPoopChance = previous;
+                ChickenPoopHandler.syncRegistration();
+            }
             helper.succeed();
         });
     }

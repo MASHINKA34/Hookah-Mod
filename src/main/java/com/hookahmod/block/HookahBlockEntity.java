@@ -20,7 +20,6 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -34,7 +33,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import com.hookahmod.network.NetworkHandler;
@@ -42,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
-public class HookahBlockEntity extends BlockEntity implements HookahHost {
+public class HookahBlockEntity extends HookahEntityBase implements HookahHost {
 
     public static final int SLOT_HOSE = 0;
     public static final int SLOT_TOBACCO = 1;
@@ -65,8 +63,7 @@ public class HookahBlockEntity extends BlockEntity implements HookahHost {
     public Container getInventory() { return inventory; }
 
     @Override
-    public void onLoad() {
-        super.onLoad();
+    public void repairUpper() {
         if (level instanceof ServerLevel server && getBlockState().getBlock() instanceof HookahBlock hookah && hookah.hasDynamicParts()) {
             // Older saves contain only the base. Defer the repair until the chunk is ready.
             if (server.isEmptyBlock(worldPosition.above())) server.scheduleTick(worldPosition, hookah, 1);
@@ -299,7 +296,8 @@ public class HookahBlockEntity extends BlockEntity implements HookahHost {
         super.loadAdditional(tag, lookup);
         items.clear();
         ContainerHelper.loadAllItems(tag, items, lookup);
-        activePlayerUuid = null;
+        // ActivePlayer only travels in update tags. It is never saved in a world.
+        activePlayerUuid = tag.hasUUID("ActivePlayer") ? tag.getUUID("ActivePlayer") : null;
         progress = (tag.contains("HookahProgress") ? HookahProgress.read(tag.getCompound("HookahProgress"))
                 : new HookahProgress(tag.getInt("SmokeTimer"), tag.getInt("WaterTimer")))
                 .bind(items.get(SLOT_TOBACCO), items.get(SLOT_WATER));
@@ -322,24 +320,10 @@ public class HookahBlockEntity extends BlockEntity implements HookahHost {
         return tag;
     }
 
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.handleUpdateTag(tag, lookup);
-        items.clear();
-        ContainerHelper.loadAllItems(tag, items, lookup);
-        activePlayerUuid = tag.hasUUID("ActivePlayer") ? tag.getUUID("ActivePlayer") : null;
-    }
-
     @Nullable
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider lookup) {
-        CompoundTag tag = pkt.getTag();
-        if (tag != null) handleUpdateTag(tag, lookup);
     }
 
     public static final class HookahContainer implements Container {

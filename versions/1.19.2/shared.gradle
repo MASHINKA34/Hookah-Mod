@@ -90,4 +90,14 @@ ext.loaderAliases += [
         'if (!(player.getLevel() instanceof ServerLevel server)) return;' : 'ServerLevel server = player.getLevel();',
 ]
 ext.legacyScreens = true
+if (projectDir.name == 'fabric') {
+    // GeckoLib 3 looks up a synced item's model by its class. Registering only
+    // with Fabric leaves that lookup empty even when the item itself renders.
+    ext.loaderAliases += [
+            'import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;' :
+                    'import software.bernie.geckolib3.renderers.geo.GeoItemRenderer;',
+            'BuiltinItemRendererRegistry.INSTANCE.register(ModItems.HOOKAH_MOUTHPIECE.get(), mouthpiece);' :
+                    'GeoItemRenderer.registerItemRenderer(ModItems.HOOKAH_MOUTHPIECE.get(), mouthpiece); HookahMod.LOGGER.debug("Registered Fabric mouthpiece renderer and animation model");'
+    ]
+}
 apply from: '../../1.20.1/shared.gradle'

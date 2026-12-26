@@ -1,0 +1,38 @@
+ext.legacySourceRoots = [file('../../1.15.2/forge/src/main/java'), file('../../1.15.2/common/src/main/java'),
+                         file('../../1.15.2/native/src/main/java')] + legacySourceRoots
+ext.excludedPlatformSources += ['**/item/AnimationSync.java', '**/client/LegacyMouthpieceRenderer.java']
+ext.legacyClassNames += [
+        'net.minecraft.client.model.geom.ModelPart': 'net.minecraft.client.renderer.entity.model.RendererModel',
+        'ModelPart': 'RendererModel'
+]
+ext.legacyAliases += [
+        'ModConfig.Reloading' : 'ModConfig.ConfigReloading',
+        'DeferredRegister.create(' : 'new DeferredRegister<>(',
+        'properties.setISTER(() -> HookahMouthpieceRenderer::new)' : 'properties.setTEISR(() -> ForgeMouthpieceRenderer::new)',
+        'net.minecraft.world.IBlockReader world,' : 'net.minecraft.world.IEnviromentBlockReader world,',
+        'CHANNEL.messageBuilder(payload, discriminator++, direction)' : 'CHANNEL.messageBuilder(payload, discriminator++)',
+        'var context = supplier.get();' : '''var context = supplier.get();
+                        if (context.getDirection() != direction) {
+                            HookahMod.LOGGER.warn("Ignoring packet={} direction={} expected={}", payload.getName(), context.getDirection(), direction);
+                            context.setPacketHandled(true);
+                            return;
+                        }''',
+        'event.getMatrixStack()' : 'new com.hookahmod.client.legacy.PoseStack()',
+        'event.getProjectionMatrix()' : 'com.hookahmod.client.legacy.PoseStack.projection()',
+        '} else if (!tripping && locked) {' :
+                '} else if (tripping && player.getPose() != Pose.SWIMMING) { PlatformHooks.forcePose(player, Pose.SWIMMING); } else if (!tripping && locked) {'
+]
+ext.legacyClassNames += [
+        'net.minecraft.world.level.BlockLayer': 'net.minecraft.util.BlockRenderLayer',
+        'net.minecraft.client.renderer.block.model.BakedQuad': 'net.minecraft.client.renderer.model.BakedQuad',
+        'net.minecraft.client.renderer.texture.AbstractTexture': 'net.minecraft.client.renderer.texture.Texture',
+        'com.mojang.blaze3d.vertex.BufferUploader': 'net.minecraft.client.renderer.WorldVertexBufferUploader',
+        'BufferUploader': 'WorldVertexBufferUploader',
+        'com.mojang.blaze3d.vertex.DefaultVertexFormat': 'net.minecraft.client.renderer.vertex.DefaultVertexFormats',
+        'DefaultVertexFormat': 'DefaultVertexFormats',
+        'com.mojang.blaze3d.vertex.VertexFormat': 'net.minecraft.client.renderer.vertex.VertexFormat'
+]
+['PoseStack', 'MultiBufferSource', 'VertexConsumer', 'Matrix4f', 'Vector3f'].each { legacyClassNames.remove(it) }
+legacyAliases.remove('PoseStack.Pose')
+legacyAliases.remove('MultiBufferSource.BufferSource')
+apply from: '../../1.14.4/aliases.gradle'

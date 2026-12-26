@@ -1,0 +1,6 @@
+ext.legacySourceRoots = [file('../../1.15.2/fabric/src/main/java'), file('../../1.15.2/common/src/main/java')] + legacySourceRoots
+ext.legacyAliases += [
+        'ClientLevel': 'MultiPlayerLevel',
+        'BlockAndTintGetter': 'BlockAndBiomeGetter'
+]
+apply from: '../../1.14.4/aliases.gradle'

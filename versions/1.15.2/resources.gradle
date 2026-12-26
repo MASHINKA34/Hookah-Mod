@@ -4,6 +4,13 @@ apply from: '../../1.16.5/resources.gradle'
 tasks.named('processResources', ProcessResources) {
     inputs.file(file('../../1.15.2/resources.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
     exclude '**/*netherite*'
+    if (projectDir.parentFile.name == '1.14.4') {
+        filesMatching('data/hookahmod/**/tobacco_honey.json') {
+            filter { String line ->
+                line.replace('minecraft:honey_bottle', 'minecraft:sugar').replace('minecraft:honeycomb', 'minecraft:apple')
+            }
+        }
+    }
     doLast {
         def json = new groovy.json.JsonSlurper()
         def edit = { String relative, Closure transform ->
@@ -23,6 +30,9 @@ tasks.named('processResources', ProcessResources) {
             it.pools.each { pool -> pool.entries.removeAll { entry -> entry.name == 'hookahmod:hookah_netherite' } }
         }
         fileTree(destinationDir).matching { include '**/*.json' }.each { target ->
+            if (projectDir.parentFile.name == '1.14.4' && target.getText('UTF-8').contains('minecraft:honey')) {
+                throw new GradleException("Unexpected honey ingredient in ${target}")
+            }
             if (target.name.contains('netherite') || target.getText('UTF-8').contains('netherite')) {
                 throw new GradleException("Unexpected netherite resource ${target}")
             }

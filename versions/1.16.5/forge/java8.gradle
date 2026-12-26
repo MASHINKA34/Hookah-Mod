@@ -4,14 +4,16 @@ def devClasses = layout.buildDirectory.dir('java8/classes')
 // in development and in the distributable jar before Forge's SRG remap.
 tasks.named('jar', Jar) {
     archiveClassifier = 'slim'
-    manifest.attributes('Implementation-Version': project.version, 'MixinConfigs': 'hookahmod.forge.mixins.json')
+    manifest.attributes('Implementation-Version': project.version)
+    if (game in ['1.15.2', '1.16.3', '1.16.4', '1.16.5']) manifest.attributes('MixinConfigs': 'hookahmod.forge.mixins.json')
 }
 apply from: '../../1.16.5/java8.gradle'
 def devJar = tasks.named('shadeDowngradedApi', Jar)
 tasks.register('legacyJar', Jar) {
     dependsOn devJar
     from({ zipTree(devJar.get().archiveFile.get().asFile) }) { exclude 'META-INF/MANIFEST.MF' }
-    manifest.attributes('Implementation-Version': project.version, 'MixinConfigs': 'hookahmod.forge.mixins.json')
+    manifest.attributes('Implementation-Version': project.version)
+    if (game in ['1.15.2', '1.16.3', '1.16.4', '1.16.5']) manifest.attributes('MixinConfigs': 'hookahmod.forge.mixins.json')
     finalizedBy 'reobfLegacyJar'
 }
 reobf { legacyJar {} }

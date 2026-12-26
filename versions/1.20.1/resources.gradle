@@ -24,7 +24,8 @@ tasks.named('processResources', ProcessResources) {
                     .replace('/tags/item/', '/tags/items/').replace('/tags/block/', '/tags/blocks/')
             if (!fabric) entry.path = entry.path.replace('data/neoforge/', 'data/forge/').replace('data/c/', 'data/forge/')
         }
-        filesMatching(['data/**/*.json', 'assets/**/*.json']) {
+        def converted = project.hasProperty('nativeObjModels') ? ['data/**/*.json'] : ['data/**/*.json', 'assets/**/*.json']
+        filesMatching(converted) {
             filter { String line ->
                 line = line.replace('minecraft:blocks/short_grass', 'minecraft:blocks/grass')
                 if (templateFree) line = line.replace('minecraft:any_of', 'minecraft:alternative')

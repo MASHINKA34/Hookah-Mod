@@ -22,7 +22,7 @@ minecraft {
     accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
     runs {
         configureEach {
-            args '--mixin.config', 'hookahmod.forge.mixins.json'
+            if (game == '1.15.2') args '--mixin.config', 'hookahmod.forge.mixins.json'
             workingDirectory new File(runRoot, name)
             mods {
                 hookahmod { source sourceSets.legacy }
@@ -74,24 +74,7 @@ tasks.withType(JavaCompile).configureEach {
     options.compilerArgs.addAll(['-Xmaxerrs', '1000'])
 }
 
-apply from: '../../1.15.2/forge/classes.gradle'
-apply from: '../../1.16.5/forge/aliases.gradle'
-apply from: '../../1.18.2/forge/aliases.gradle'
-ext.excludedPlatformSources = ['**/client/LegacySocket.java']
-ext.loaderAliases += [
-        'DeferredRegister.create(Registry.MENU_REGISTRY,' : 'DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.CONTAINERS,',
-        'DeferredRegister.create(Registry.FLUID_REGISTRY,' : 'DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.FLUIDS,',
-        'ForgeRegistries.Keys.LOOT_MODIFIER_SERIALIZERS' : 'ForgeRegistries.LOOT_MODIFIER_SERIALIZERS',
-        'import mezz.jei.api.constants.RecipeTypes;' : 'import mezz.jei.api.constants.VanillaRecipeCategoryUid;',
-        'registration.addRecipes(RecipeTypes.BREWING, List.of(sweetWater, whiteMonster));' :
-                'registration.addRecipes(List.of(sweetWater, whiteMonster), VanillaRecipeCategoryUid.BREWING);'
-]
-ext.legacySourceRoots = [file('../../1.16.5/forge/src/main/java'), file('../../1.16.5/common/src/main/java')]
-ext.legacyGeoFactory = true
-ext.legacyAliases += [
-        'ServerGameplay.placeWorn(event.getPlayer(), event.getHand(), event.getHitVec())' : 'LegacyPlacement.place(event)'
-]
-apply from: '../../1.15.2/forge/aliases.gradle'
+apply from: '../../1.15.2/forge/sources.gradle'
 apply from: '../../1.15.2/shared.gradle'
 apply from: '../../1.15.2/resources.gradle'
 apply from: '../../1.16.5/forge/grass.gradle'
@@ -100,6 +83,7 @@ apply from: '../../1.16.5/forge/java8.gradle'
 tasks.named('processResources', ProcessResources) {
     inputs.file(file('../../1.15.2/forge/platform.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
     doLast {
+        if (project.hasProperty('nativeObjModels')) return
         def items = new File(destinationDir, 'assets/hookahmod/models/item')
         ['white_monster', 'empty_white_monster'].each { name ->
             def file = new File(items, name + '.json')

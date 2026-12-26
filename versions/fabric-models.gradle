@@ -41,9 +41,12 @@ tasks.named('processResources', ProcessResources) {
         }
         meshes.keySet().findAll { it.startsWith('block/') }.each { key ->
             def vanilla = sources[key].findAll { name, ignored -> name in ['parent', 'textures', 'ambientocclusion', 'display'] }
+            if (projectDir.parentFile.name == '1.14.4' && vanilla.textures?.particle == '#can') {
+                vanilla.textures.particle = vanilla.textures.can
+            }
             new File(models, key + '.json').setText(groovy.json.JsonOutput.toJson(vanilla), 'UTF-8')
         }
         new File(assets, 'obj_models.json').setText(groovy.json.JsonOutput.toJson(meshes), 'UTF-8')
-        logger.info("Prepared {} OBJ model layouts for Fabric", meshes.size())
+        logger.info("Prepared {} OBJ model layouts for {}", meshes.size(), projectDir.name)
     }
 }

@@ -1,0 +1,18 @@
+accessWidener v2 named
+extendable class net/minecraft/world/phys/shapes/ArrayVoxelShape
+accessible field net/minecraft/world/item/crafting/ShapedRecipe group Ljava/lang/String;
+accessible method net/minecraft/world/damagesource/DamageSource setIsFire ()Lnet/minecraft/world/damagesource/DamageSource;
+accessible field net/minecraft/client/renderer/PostChain passes Ljava/util/List;
+accessible method net/minecraft/client/particle/CampfireSmokeParticle <init> (Lnet/minecraft/world/level/Level;DDDDDDZ)V
+accessible method net/minecraft/client/renderer/GameRenderer loadEffect (Lnet/minecraft/resources/ResourceLocation;)V
+accessible method net/minecraft/world/level/block/TntBlock explode (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/LivingEntity;)V
+
+accessible method net/minecraft/world/entity/Entity setPose (Lnet/minecraft/world/entity/Pose;)V
+accessible method net/minecraft/world/level/block/Block$Properties sound (Lnet/minecraft/world/level/block/SoundType;)Lnet/minecraft/world/level/block/Block$Properties;
+accessible method net/minecraft/world/level/block/Block$Properties lightLevel (I)Lnet/minecraft/world/level/block/Block$Properties;
+accessible method net/minecraft/world/level/block/Block$Properties strength (F)Lnet/minecraft/world/level/block/Block$Properties;
+accessible method net/minecraft/world/level/block/Block$Properties randomTicks ()Lnet/minecraft/world/level/block/Block$Properties;
+accessible method net/minecraft/world/level/block/Block$Properties dynamicShape ()Lnet/minecraft/world/level/block/Block$Properties;
+accessible method net/minecraft/world/level/block/Block$Properties noDrops ()Lnet/minecraft/world/level/block/Block$Properties;
+accessible class net/minecraft/world/inventory/MenuType$MenuSupplier
+accessible method net/minecraft/world/inventory/MenuType <init> (Lnet/minecraft/world/inventory/MenuType$MenuSupplier;)V

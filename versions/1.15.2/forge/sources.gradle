@@ -1,0 +1,19 @@
+apply from: '../../1.15.2/forge/classes.gradle'
+apply from: '../../1.16.5/forge/aliases.gradle'
+apply from: '../../1.18.2/forge/aliases.gradle'
+ext.excludedPlatformSources = ['**/client/LegacySocket.java']
+ext.loaderAliases += [
+        'DeferredRegister.create(Registry.MENU_REGISTRY,' : 'DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.CONTAINERS,',
+        'DeferredRegister.create(Registry.FLUID_REGISTRY,' : 'DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.FLUIDS,',
+        'ForgeRegistries.Keys.LOOT_MODIFIER_SERIALIZERS' : 'ForgeRegistries.LOOT_MODIFIER_SERIALIZERS',
+        'import mezz.jei.api.constants.RecipeTypes;' : 'import mezz.jei.api.constants.VanillaRecipeCategoryUid;',
+        'registration.addRecipes(RecipeTypes.BREWING, List.of(sweetWater, whiteMonster));' :
+                'registration.addRecipes(List.of(sweetWater, whiteMonster), VanillaRecipeCategoryUid.BREWING);'
+]
+ext.legacySourceRoots = [file('../../1.16.5/forge/src/main/java'), file('../../1.16.5/common/src/main/java')]
+ext.legacyGeoFactory = true
+ext.legacyAliases += [
+        'ServerGameplay.placeWorn(event.getPlayer(), event.getHand(), event.getHitVec())' : 'LegacyPlacement.place(event)'
+]
+apply from: '../../1.15.2/forge/aliases.gradle'
+if (projectDir.parentFile.name != '1.15.2') apply from: '../../1.14.4/forge/aliases.gradle'

@@ -1,0 +1,35 @@
+// In 1.14 block interactions return a boolean, while item interactions still use a result enum.
+tasks.named('prepareSharedJava', Sync) {
+    inputs.file(file('../../1.14.4/shared.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    filesMatching('**/client/HookahScreen.java') {
+        filter { String line ->
+            line.replace('super.render(gg, mouseX', 'super.renderBackground(); super.render(gg, mouseX')
+        }
+    }
+    filesMatching(['**/block/BaseHookahBlock.java', '**/block/HookahUpperBlock.java', '**/block/HookahLightBlock.java']) {
+        filter { String line ->
+            line.replace('InteractionResult use', 'boolean use')
+                    .replace('return InteractionResult.PASS;', 'return false;')
+                    .replace('return InteractionResult.FAIL;', 'return false;')
+                    .replace('return InteractionResult.SUCCESS;', 'return true;')
+                    .replace('return InteractionResult.CONSUME;', 'return true;')
+        }
+    }
+    filesMatching(['**/block/BaseHookahBlock.java', '**/block/HookahUpperBlock.java',
+                   '**/block/HookahLightBlock.java', '**/block/BaseWhiteMonsterBlock.java']) {
+        filter { String line ->
+            if (line.contains(' class ')) line += ' @Override public boolean canOcclude(BlockState state) { return false; }'
+            line
+        }
+    }
+    filesMatching(['**/block/ModCropBlock.java', '**/block/LuxuryHookahPreviewBlock.java']) {
+        filter { String line ->
+            if (line.startsWith('public class ')) {
+                def layer = line.contains('ModCropBlock') ? 'CUTOUT' : 'TRANSLUCENT'
+                line += " @Override public net.minecraft.world.level.BlockLayer getRenderLayer() { return net.minecraft.world.level.BlockLayer.${layer}; }"
+            }
+            line
+        }
+    }
+    doLast { logger.info("Prepared Minecraft 1.14.4 block interaction and render methods for {}", projectDir.name) }
+}

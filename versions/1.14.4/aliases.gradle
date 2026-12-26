@@ -1,0 +1,83 @@
+// 1.14 stores entity positions in public fields and uses the fixed-function rendering API.
+ext.legacyAliases += [
+        'public HookahBackLayer(RenderLayerParent' :
+                '''@Override public boolean colorsOnDamage() { return false; }
+
+    public HookahBackLayer(RenderLayerParent''',
+        'void tick(BlockState state, ServerLevel level,' : 'void tick(BlockState state, Level level,',
+        'void ensureUpper(ServerLevel level,' : 'void ensureUpper(Level level,',
+        '.isSecondaryUseActive()' : '.isSneaking()',
+        '.isShiftKeyDown()' : '.isSneaking()',
+        '.noOcclusion()' : '',
+        'result.consumesAction()' : '(result == net.minecraft.world.InteractionResult.SUCCESS)',
+        'InteractionResult.CONSUME' : 'InteractionResult.SUCCESS',
+        'client ? InteractionResultHolder.success(stack) : InteractionResultHolder.consume(stack)' :
+                'InteractionResultHolder.success(stack)',
+        'InteractionResultHolder.success(' :
+                'new InteractionResultHolder<>(net.minecraft.world.InteractionResult.SUCCESS, ',
+        'InteractionResultHolder.consume(' :
+                'new InteractionResultHolder<>(net.minecraft.world.InteractionResult.SUCCESS, ',
+        'InteractionResultHolder.fail(' : 'new InteractionResultHolder<>(net.minecraft.world.InteractionResult.FAIL, ',
+        'x, y, z, xSpread, ySpread, zSpread, speed, count);' :
+                '(float) x, (float) y, (float) z, xSpread, ySpread, zSpread, speed, count);',
+        'software.bernie.geckolib3.GeckoLib.initialize(); ' : '',
+        'if (drawing != motion.drawing) {' :
+                'if (drawing != motion.drawing) { HookahMouthpieceRenderer.animate(player.getItemInHand(motion.hand), drawing, mc.level.getGameTime());',
+        'com.mojang.blaze3d.vertex.PoseStack' : 'com.hookahmod.client.legacy.PoseStack',
+        'com.mojang.blaze3d.vertex.VertexConsumer' : 'com.hookahmod.client.legacy.VertexConsumer',
+        'net.minecraft.client.renderer.MultiBufferSource' : 'com.hookahmod.client.legacy.MultiBufferSource',
+        'net.minecraft.client.renderer.RenderType;' : 'com.hookahmod.client.legacy.RenderType;',
+        'import net.minecraft.client.renderer.texture.OverlayTexture;' : '',
+        'OverlayTexture.NO_OVERLAY' : '0',
+        'com.mojang.blaze3d.systems.RenderSystem' : 'com.mojang.blaze3d.platform.GlStateManager',
+        'RenderSystem.' : 'GlStateManager.',
+        'GlStateManager.defaultBlendFunc()' : 'GlStateManager.blendFunc(770, 771)',
+        'GlStateManager.multMatrix(pose.last().pose());' : 'pose.apply();',
+        'com.mojang.math.Matrix4f' : 'org.joml.Matrix4f',
+        'com.mojang.blaze3d.matrix.MatrixStack' : 'com.hookahmod.client.legacy.PoseStack',
+        'LightTexture.pack(' : 'PoseStack.pack(',
+        'getParentModel().body.translateAndRotate(pose);' : 'pose.applyBody(getParentModel().body);',
+        'Minecraft.getInstance().getBlockRenderer().renderSingleBlock(' : 'PoseStack.renderBlock(',
+        'LegacyTransforms.matrix(pose.last().pose())' : 'LegacyTransforms.world(pose.last().pose())',
+        'Matrix4f model = LegacyTransforms.world(pose.last().pose());' :
+                'Matrix4f model = first ? new Matrix4f(pose.last().pose()) : LegacyTransforms.world(pose.last().pose());',
+        'LegacyTransforms.rotation(camera.rotation())' : 'LegacyTransforms.cameraRotation(camera)',
+        'model.crouching' : 'model.sneaking',
+        '.getWindow()' : '.window',
+        'mc.getTextureManager().getTexture(texture).setFilter(false, false);' :
+                'if (mc.getTextureManager().getTexture(texture) instanceof net.minecraft.client.renderer.texture.AbstractTexture image) image.setFilter(false, false);',
+        'super(dispatcher);' : 'super();',
+        'public void render(PoseStack pose, MultiBufferSource buffer, int packedLight, AbstractClientPlayer player,' :
+                '''public void render(AbstractClientPlayer player, float stride, float amount, float delta, float age, float yaw, float pitch, float scale) {
+        try (var buffers = new MultiBufferSource()) {
+            draw(new PoseStack(), buffers, player.getLightColor(), player, stride, amount, delta, age, yaw, pitch);
+        }
+    }
+
+    private void draw(PoseStack pose, MultiBufferSource buffer, int packedLight, AbstractClientPlayer player,''',
+        'public void render(HookahBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffer,' :
+                '''public void render(HookahBlockEntity be, double x, double y, double z, float delta, int damage) {
+        PoseStack stack = new PoseStack();
+        stack.translate(x, y, z);
+        try (var buffers = new MultiBufferSource()) {
+            draw(be, delta, stack, buffers, be.getBlockState().getLightColor(be.getLevel(), be.getBlockPos()), 0);
+        }
+    }
+
+    private void draw(HookahBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffer,''',
+        'com.mojang.math.Vector3f.XP.rotationDegrees(' : 'PoseStack.xDegrees(',
+        'player.getX()' : 'player.x',
+        'wearer.getX()' : 'wearer.x',
+        'entity.getX()' : 'entity.x',
+        'target.getX()' : 'target.x',
+        'com.mojang.math.Vector3f.YP.rotationDegrees(' : 'PoseStack.yDegrees(',
+        'player.getY()' : 'player.y',
+        'wearer.getY()' : 'wearer.y',
+        'entity.getY()' : 'entity.y',
+        'target.getY()' : 'target.y',
+        'com.mojang.math.Vector3f.ZP.rotationDegrees(' : 'PoseStack.zDegrees(',
+        'player.getZ()' : 'player.z',
+        'wearer.getZ()' : 'wearer.z',
+        'entity.getZ()' : 'entity.z',
+        'target.getZ()' : 'target.z'
+]

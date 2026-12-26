@@ -1,4 +1,5 @@
 apply from: '../../1.18.1/shared.gradle'
+if (projectDir.parentFile.name != '1.15.2') apply from: '../../1.14.4/shared.gradle'
 
 // Netherite first appears in 1.16. Keep the diamond tier as the strongest upgrade.
 tasks.named('prepareSharedJava', Sync) {

@@ -1,4 +1,5 @@
-ext.olderSourceRoots = [file('../../1.20.1/' + projectDir.name + '/src/main/java'),
+ext.olderSourceRoots = (project.findProperty('extraRoots') ?: []) +
+                       [file('../../1.20.1/' + projectDir.name + '/src/main/java'),
                         file('../../1.20.1/common/src/main/java')]
 ext.loaderAliases += [
         'import net.minecraft.world.item.crafting.CraftingBookCategory;' : '',

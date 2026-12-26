@@ -1,0 +1,23 @@
+ext.resourceFormat = 8
+ext.dataFormat = 9
+apply from: '../../1.19.2/resources.gradle'
+
+if (projectDir.name == 'forge') {
+    def fieldNames = [
+            ':separate_transforms"' : ':separate-perspective"',
+            '"children"' : '"parts"',
+            '"automatic_culling"' : '"detectCullableFaces"',
+            '"shade_quads"' : '"diffuseLighting"',
+            '"flip_v"' : '"flip-v"',
+            '"emissive_ambient"' : '"ambientToFullbright"'
+    ]
+    tasks.named('processResources', ProcessResources) {
+        inputs.property('forgeModelFields', fieldNames)
+        filesMatching('assets/hookahmod/models/**/*.json') {
+            filter { String line ->
+                fieldNames.each { from, to -> line = line.replace(from, to) }
+                line
+            }
+        }
+    }
+}

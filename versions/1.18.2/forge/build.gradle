@@ -1,0 +1,138 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+def root = file('../../..')
+def props = new Properties()
+new File(root, 'gradle.properties').withInputStream { props.load(it) }
+version = props.mod_version
+group = props.mod_group_id
+base.archivesName = "${props.mod_id}-forge-1.18.2"
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+def forgeVersion = '40.3.0'
+def runRoot = file(providers.gradleProperty('hookahRunDir').getOrElse('run'))
+logger.info("Configuring Hookahs {} for Forge {} Minecraft 1.18.2", version, forgeVersion)
+
+sourceSets {
+    gameTest {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
+jarJar.enable()
+minecraft {
+    mappings channel: 'official', version: '1.18.2'
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+    runs {
+        configureEach {
+            args '--mixin.config', 'hookahmod.forge.mixins.json'
+            workingDirectory new File(runRoot, name)
+            mods {
+                hookahmod { source sourceSets.main }
+            }
+            property 'forge.logging.console.level', System.getenv('LOG_LEVEL') ?: 'info'
+            // GeckoLib ships SRG refmaps. Development runs use the official method names.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', layout.buildDirectory.file('createSrgToMcp/output.srg').get().asFile.absolutePath
+        }
+        client {}
+        client2 {
+            parent runs.client
+            args '--username', 'Dev2'
+        }
+        server { args '--nogui' }
+        gameTestServer {
+            mods { hookahmod_tests { source sourceSets.gameTest } }
+            property 'forge.enabledGameTestNamespaces', 'hookahmod_tests'
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeModule 'maven.modrinth', 'geckolib' }
+    }
+    maven {
+        url = 'https://maven.blamejared.com'
+        content {
+            includeGroup 'mezz.jei'
+        }
+    }
+}
+
+dependencies {
+    minecraftLibrary 'org.joml:joml:1.10.5'
+    jarJar(group: 'org.joml', name: 'joml', version: '[1.10.5,1.10.6)') {
+        jarJar.pin(it, '1.10.5')
+    }
+    minecraft "net.minecraftforge:forge:1.18.2-${forgeVersion}"
+    implementation fg.deobf('maven.modrinth:geckolib:wwh0ZFLu')
+    compileOnly fg.deobf('mezz.jei:jei-1.18.2-common-api:10.2.1.1002')
+    compileOnly fg.deobf('mezz.jei:jei-1.18.2-forge-api:10.2.1.1002')
+    runtimeOnly fg.deobf('mezz.jei:jei-1.18.2-forge:10.2.1.1002')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xmaxerrs', '1000'])
+}
+
+ext.loaderAliases = [
+        'net.neoforged.neoforge.' : 'net.minecraftforge.',
+        'public HookahMod(FMLJavaModLoadingContext context) {' : 'public HookahMod() { var context = FMLJavaModLoadingContext.get();',
+        'context.getContainer()' : 'net.minecraftforge.fml.ModLoadingContext.get().getActiveContainer()',
+        'context.registerConfig(' : 'net.minecraftforge.fml.ModLoadingContext.get().registerConfig(',
+        'ModFluids.FLUID_TYPES.register(modBus);' : '',
+        'net.minecraftforge.common.capabilities.ForgeCapabilities' : 'net.minecraftforge.fluids.capability.CapabilityFluidHandler',
+        'ForgeCapabilities.FLUID_HANDLER_ITEM' : 'CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY',
+        'net.minecraftforge.event.level.BlockEvent' : 'net.minecraftforge.event.world.BlockEvent',
+        'LivingTickEvent' : 'LivingUpdateEvent',
+        'net.minecraftforge.client.extensions.common.' : 'net.minecraftforge.client.',
+        'IClientBlockExtensions' : 'IBlockRenderProperties',
+        'IClientItemExtensions' : 'IItemRenderProperties',
+        'RenderHighlightEvent.Block' : 'DrawSelectionEvent.HighlightBlock',
+        'RenderHighlightEvent' : 'DrawSelectionEvent',
+        'ViewportEvent.ComputeFov' : 'EntityViewRenderEvent.FieldOfView',
+        'ViewportEvent.ComputeCameraAngles' : 'EntityViewRenderEvent.CameraSetup',
+        'ViewportEvent.ComputeFogColor' : 'EntityViewRenderEvent.FogColors',
+        'ViewportEvent' : 'EntityViewRenderEvent',
+        'event.getPartialTick()' : 'event.getPartialTicks()',
+        'class HookahBlockItem extends BlockItem' : 'class HookahBlockItem extends ChestBlockItem',
+        'RenderLevelStageEvent.Stage.AFTER_ENTITIES' : 'RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS',
+        'RenderLevelStageEvent.Stage.AFTER_LEVEL' : 'RenderLevelStageEvent.Stage.AFTER_WEATHER',
+        'event.getPlayerSkin(skin)' : 'event.getSkin(skin)',
+        'event.registerSpriteSet(' : 'event.register(',
+        'IEventBus modBus = context.getModEventBus();' : 'software.bernie.geckolib3.GeckoLib.initialize(); IEventBus modBus = context.getModEventBus();',
+        'ModCreativeTabs.TABS.bind(modBus);' : 'LOGGER.debug("Created hookah creative tab {}", ModCreativeTabs.HOOKAH_TAB.getDisplayName());',
+        'player.openMenu(provider, buf -> {' : 'net.minecraftforge.network.NetworkHooks.openGui(player, provider, buf -> {',
+        'ServerGameplay.tick(event.getServer())' : 'ServerGameplay.tick(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer())',
+        'ServerGameplay.placeWorn(event.getEntity(),' : 'ServerGameplay.placeWorn(event.getPlayer(),',
+        'ServerGameplay.interact(event.getEntity(),' : 'ServerGameplay.interact(event.getPlayer(),',
+        'class Serializer implements RecipeSerializer<HookahUpgradeRecipe>' :
+                'class Serializer extends net.minecraftforge.registries.ForgeRegistryEntry<RecipeSerializer<?>> implements RecipeSerializer<HookahUpgradeRecipe>',
+        'MapCodec' : 'Codec',
+        'RecordCodecBuilder.mapCodec' : 'RecordCodecBuilder.create',
+        'net.neoforged.bus.api.' : 'net.minecraftforge.eventbus.api.',
+        'net.neoforged.fml.' : 'net.minecraftforge.fml.',
+        'ModConfigSpec' : 'ForgeConfigSpec',
+        'CommonHooks' : 'ForgeHooks',
+        'event.tick.ServerTickEvent' : 'event.TickEvent.ServerTickEvent'
+]
+apply from: '../shared.gradle'
+apply from: '../resources.gradle'
+
+tasks.named('jar', Jar) {
+    archiveClassifier = 'slim'
+    manifest.attributes('Implementation-Version': project.version, 'MixinConfigs': 'hookahmod.forge.mixins.json')
+    finalizedBy 'reobfJar'
+}
+
+tasks.named('jarJar') {
+    archiveClassifier = ''
+    manifest.attributes('Implementation-Version': project.version, 'MixinConfigs': 'hookahmod.forge.mixins.json')
+    finalizedBy 'reobfJarJar'
+}

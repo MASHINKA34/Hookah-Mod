@@ -1,6 +1,6 @@
 ext.legacySmithing = true
-ext.resourceFormat = 9
-ext.dataFormat = 10
+ext.resourceFormat = project.findProperty('resourceFormat') ?: 9
+ext.dataFormat = project.findProperty('dataFormat') ?: 10
 apply from: '../../1.20.1/resources.gradle'
 
 if (projectDir.name == 'forge') {

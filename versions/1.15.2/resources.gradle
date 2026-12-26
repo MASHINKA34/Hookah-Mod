@@ -4,6 +4,9 @@ apply from: '../../1.16.5/resources.gradle'
 tasks.named('processResources', ProcessResources) {
     inputs.file(file('../../1.15.2/resources.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
     exclude '**/*netherite*'
+    filesMatching(['META-INF/mods.toml', 'fabric.mod.json']) {
+        filter { String line -> line.replace('six hookah tiers', 'five hookah tiers') }
+    }
     if (projectDir.parentFile.name == '1.14.4') {
         filesMatching('data/hookahmod/**/tobacco_honey.json') {
             filter { String line ->

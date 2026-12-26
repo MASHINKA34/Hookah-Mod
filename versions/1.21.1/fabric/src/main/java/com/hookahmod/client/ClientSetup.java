@@ -46,6 +46,7 @@ public final class ClientSetup implements ClientModInitializer {
         long start = System.nanoTime();
         HookahMod.LOGGER.info("Registering Hookahs Fabric client");
         HookahPackets.toClient(new NetworkHandler.Client());
+        ObjModels.register();
         KeyBindingHelper.registerKeyBinding(OPEN);
         MenuScreens.register(ModMenuTypes.HOOKAH.get(), HookahScreen::new);
         BlockEntityRendererRegistry.register(ModBlockEntities.HOOKAH.get(), HookahBlockEntityRenderer::new);

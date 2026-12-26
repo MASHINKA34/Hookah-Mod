@@ -1,0 +1,49 @@
+// Translate the loader-specific OBJ metadata once, keeping the original layout and inventory sprites.
+tasks.named('processResources', ProcessResources) {
+    doLast {
+        def assets = new File(destinationDir, 'assets/hookahmod')
+        def models = new File(assets, 'models')
+        def parse = { name -> new groovy.json.JsonSlurper().parse(new File(models, name + '.json'), 'UTF-8') }
+        def meshes = [:]
+        def describe = { key, source, transform ->
+            def base = source.model ? source : parse(source.parent.split(':')[1])
+            def texture = source.textures?.can ?: base.textures?.can
+            def invisible = source.visibility?.findAll { name, enabled -> !enabled }?.keySet() ?: []
+            def layout = transform ?: [:]
+            if (!base.model || base.loader != 'neoforge:obj') throw new GradleException("Missing geometry for ${key}")
+            [model: base.model, texture: texture, hidden: invisible, flipV: base.flip_v,
+             origin: layout.origin ?: [0, 0, 0], translation: layout.translation ?: [0, 0, 0], scale: layout.scale ?: 1]
+        }
+        def sources = [:]
+        fileTree(models).matching { include 'block/*.json', 'item/*.json' }.each { file ->
+            def key = models.toPath().relativize(file.toPath()).toString().replace('\\', '/').replaceFirst(/\.json$/, '')
+            sources[key] = parse(key)
+        }
+        sources.each { key, model ->
+            if (model.loader == 'neoforge:obj' || model.visibility && model.parent?.startsWith('hookahmod:')) {
+                def base = model.model ? model : sources[model.parent.split(':')[1]]
+                meshes[key] = [describe(key, model, base.transform)]
+            } else if (model.loader == 'neoforge:composite') {
+                meshes[key] = model.children.values().collect { child ->
+                    describe(key, sources[child.parent.split(':')[1]], child.transform)
+                }
+            } else if (model.loader == 'neoforge:separate_transforms') {
+                def source = sources[model.base.parent.split(':')[1]]
+                def base = source.model ? source : sources[source.parent.split(':')[1]]
+                meshes[key] = [describe(key, source, null)]
+                def sprite = model.perspectives.gui
+                sprite.display = base.display
+                sprite.textures.particle = model.textures.particle
+                new File(models, key + '.json').setText(groovy.json.JsonOutput.toJson(sprite), 'UTF-8')
+            } else if (model.loader) {
+                throw new GradleException("Unknown model loader ${model.loader} in ${key}")
+            }
+        }
+        meshes.keySet().findAll { it.startsWith('block/') }.each { key ->
+            def vanilla = sources[key].findAll { name, ignored -> name in ['parent', 'textures', 'ambientocclusion', 'display'] }
+            new File(models, key + '.json').setText(groovy.json.JsonOutput.toJson(vanilla), 'UTF-8')
+        }
+        new File(assets, 'obj_models.json').setText(groovy.json.JsonOutput.toJson(meshes), 'UTF-8')
+        logger.info("Prepared {} OBJ model layouts for Fabric", meshes.size())
+    }
+}

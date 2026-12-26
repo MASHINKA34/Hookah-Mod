@@ -87,6 +87,8 @@ def shared = tasks.register('prepareSharedJava', Sync) {
 }
 sourceSets.main.java.srcDir(shared)
 sourceSets.main.java.srcDir(new File(common, 'java'))
+sourceSets.main.java.srcDir('../../fabric-common/src/main/java')
+apply from: '../../fabric-models.gradle'
 
 tasks.named('processResources', ProcessResources) {
     inputs.properties(props.findAll { k, v -> k.startsWith('mod_') })

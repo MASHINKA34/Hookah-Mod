@@ -1,0 +1,98 @@
+def game = projectDir.parentFile.name
+def root = file('../../..')
+def props = new Properties()
+new File(root, 'gradle.properties').withInputStream { props.load(it) }
+version = props.mod_version
+group = props.mod_group_id
+base.archivesName = "${props.mod_id}-forge-${game}"
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+def runRoot = file(providers.gradleProperty('hookahRunDir').getOrElse('run'))
+logger.info("Configuring Hookahs {} for Forge {} Minecraft ${game}", version, forgeVersion)
+
+minecraft {
+    mappings channel: 'official', version: game
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+    runs {
+        configureEach {
+            args '--mixin.config', 'hookahmod.forge.mixins.json'
+            workingDirectory new File(runRoot, name)
+            mods {
+                hookahmod { source sourceSets.main }
+            }
+            property 'forge.logging.console.level', System.getenv('LOG_LEVEL') ?: 'info'
+            // GeckoLib ships SRG refmaps. Development runs use the official method names.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', layout.buildDirectory.file('createSrgToMcp/output.srg').get().asFile.absolutePath
+        }
+        client {}
+        client2 {
+            parent runs.client
+            args '--username', 'Dev2'
+        }
+        server { args '--nogui' }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeModule 'software.bernie.geckolib', 'geckolib-1.18-forge' }
+    }
+    maven {
+        url = 'https://maven.blamejared.com'
+        content {
+            includeGroup 'mezz.jei'
+        }
+    }
+}
+
+// Forge before 40 has no Jar-in-Jar discovery. Relocate the math library to
+// keep it private even when the user's mod pack contains another JOML version.
+configurations { bundledMath }
+dependencies {
+    bundledMath 'org.joml:joml:1.10.5'
+    minecraftLibrary 'org.joml:joml:1.10.5'
+    minecraft "net.minecraftforge:forge:${game}-${forgeVersion}"
+    implementation fg.deobf('software.bernie.geckolib:geckolib-1.18-forge:3.0.11')
+    compileOnly fg.deobf("mezz.jei:jei-${game}:${jeiVersion}:api")
+    runtimeOnly fg.deobf("mezz.jei:jei-${game}:${jeiVersion}")
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xmaxerrs', '1000'])
+}
+
+apply from: '../../1.18.2/forge/aliases.gradle'
+ext.loaderAliases += [
+        'DeferredRegister.create(Registry.MENU_REGISTRY,' : 'DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.CONTAINERS,',
+        'DeferredRegister.create(Registry.FLUID_REGISTRY,' : 'DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.FLUIDS,',
+        'ForgeRegistries.Keys.LOOT_MODIFIER_SERIALIZERS' : 'ForgeRegistries.LOOT_MODIFIER_SERIALIZERS',
+        'renderCubesOfBone(' : 'renderRecursively(',
+        'MouthpieceAttachment.capture(pose, currentItemStack,' : 'LegacySocket.capture(bone, pose, currentItemStack,',
+        'GeckoLibUtil.createFactory(this)' : 'new AnimationFactory(this)',
+        'import mezz.jei.api.constants.RecipeTypes;' : 'import mezz.jei.api.constants.VanillaRecipeCategoryUid;',
+        'registration.addRecipes(RecipeTypes.BREWING, List.of(sweetWater, whiteMonster));' :
+                'registration.addRecipes(List.of(sweetWater, whiteMonster), VanillaRecipeCategoryUid.BREWING);'
+]
+ext.legacyGeoFactory = true
+apply from: '../../1.18.1/shared.gradle'
+apply from: '../../1.18.2/resources.gradle'
+sourceSets.main.java.srcDir('../../1.18.2/forge/src/main/java/com/hookahmod/mixin')
+
+tasks.named('jar', Jar) {
+    archiveClassifier = 'slim'
+    manifest.attributes('Implementation-Version': project.version, 'MixinConfigs': 'hookahmod.forge.mixins.json')
+    finalizedBy 'reobfJar'
+}
+
+reobf { shadowJar {} }
+tasks.named('shadowJar') {
+    configurations = [project.configurations.bundledMath]
+    archiveClassifier = ''
+    exclude 'module-info.class'
+    relocate 'org.joml', 'com.hookahmod.internal.joml'
+    finalizedBy 'reobfShadowJar'
+}
+tasks.named('assemble') { dependsOn tasks.named('shadowJar') }

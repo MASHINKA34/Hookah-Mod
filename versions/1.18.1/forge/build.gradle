@@ -1,0 +1,9 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+    id 'com.gradleup.shadow' version '8.3.8'
+}
+
+ext.forgeVersion = '39.1.0'
+ext.jeiVersion = '9.4.1.276'
+apply from: '../../1.18.1/forge/platform.gradle'

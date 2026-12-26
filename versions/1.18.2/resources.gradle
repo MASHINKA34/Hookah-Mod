@@ -1,5 +1,5 @@
 ext.resourceFormat = 8
-ext.dataFormat = 9
+ext.dataFormat = project.findProperty('dataFormat') ?: 9
 apply from: '../../1.19.2/resources.gradle'
 
 if (projectDir.name == 'forge') {

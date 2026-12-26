@@ -61,14 +61,7 @@ public final class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onKeyInput);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(HookahOutline::render);
-        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RenderLevelStageEvent e) -> {
-            if (e.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
-                TripManager.render(e.getPoseStack(), e.getCamera());
-            }
-            if (e.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_WEATHER) {
-                MouthpieceAttachment.afterWorld(e.getProjectionMatrix());
-            }
-        });
+        WorldEvents.register();
         MinecraftForge.EVENT_BUS.addListener(TripManager::computeFov);
         MinecraftForge.EVENT_BUS.addListener(TripManager::cameraAngles);
         MinecraftForge.EVENT_BUS.addListener(TripManager::fogColor);

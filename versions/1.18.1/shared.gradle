@@ -1,0 +1,14 @@
+ext.dataFormat = 8
+ext.loaderAliases += [
+        'import org.slf4j.Logger;' : 'import org.apache.logging.log4j.Logger;',
+        'import org.slf4j.LoggerFactory;' : '',
+        'LoggerFactory.getLogger(MOD_ID)' : 'LegacyLog.create(MOD_ID)',
+        'import net.minecraft.core.Holder;' : '',
+        'new ClipContext(start, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.WATER, smoker)' :
+                'new WaterClip(start, end, smoker)'
+]
+def games = projectDir.parentFile.name == '1.18' ? ['1.18.1', '1.18.2'] : ['1.18.2']
+ext.compatibleRoots = games.collectMany { game ->
+    [file("../../${game}/${projectDir.name}/src/main/java"), file("../../${game}/common/src/main/java")]
+}
+apply from: '../../1.18.2/shared.gradle'

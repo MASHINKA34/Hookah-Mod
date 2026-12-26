@@ -2,7 +2,6 @@ ext.loaderAliases += [
         'getModelResource(' : 'getModelLocation(',
         'getTextureResource(' : 'getTextureLocation(',
         'getAnimationResource(' : 'getAnimationFileLocation(',
-        '.addAnimation(animation, false)' : '.playOnce(animation)',
         'import net.minecraft.core.HolderLookup;' : '',
         ', SoundInstance.createUnseededRandom()' : '',
         '.noLootTable()' : '.noDrops()',
@@ -12,6 +11,10 @@ ext.loaderAliases += [
         'RandomSource.create(' : 'new Random(',
         'RandomSource' : 'Random'
 ]
-ext.extraRoots = [file('../../1.19.2/' + projectDir.name + '/src/main/java'),
+if (!project.hasProperty('legacyGeoFactory')) {
+    ext.loaderAliases['.addAnimation(animation, false)'] = '.playOnce(animation)'
+}
+ext.extraRoots = (project.findProperty('compatibleRoots') ?: []) +
+                 [file('../../1.19.2/' + projectDir.name + '/src/main/java'),
                   file('../../1.19.2/common/src/main/java')]
 apply from: '../../1.19.2/shared.gradle'

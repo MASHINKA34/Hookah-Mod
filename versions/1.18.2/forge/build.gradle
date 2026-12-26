@@ -81,47 +81,7 @@ tasks.withType(JavaCompile).configureEach {
     options.compilerArgs.addAll(['-Xmaxerrs', '1000'])
 }
 
-ext.loaderAliases = [
-        'net.neoforged.neoforge.' : 'net.minecraftforge.',
-        'public HookahMod(FMLJavaModLoadingContext context) {' : 'public HookahMod() { var context = FMLJavaModLoadingContext.get();',
-        'context.getContainer()' : 'net.minecraftforge.fml.ModLoadingContext.get().getActiveContainer()',
-        'context.registerConfig(' : 'net.minecraftforge.fml.ModLoadingContext.get().registerConfig(',
-        'ModFluids.FLUID_TYPES.register(modBus);' : '',
-        'net.minecraftforge.common.capabilities.ForgeCapabilities' : 'net.minecraftforge.fluids.capability.CapabilityFluidHandler',
-        'ForgeCapabilities.FLUID_HANDLER_ITEM' : 'CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY',
-        'net.minecraftforge.event.level.BlockEvent' : 'net.minecraftforge.event.world.BlockEvent',
-        'LivingTickEvent' : 'LivingUpdateEvent',
-        'net.minecraftforge.client.extensions.common.' : 'net.minecraftforge.client.',
-        'IClientBlockExtensions' : 'IBlockRenderProperties',
-        'IClientItemExtensions' : 'IItemRenderProperties',
-        'RenderHighlightEvent.Block' : 'DrawSelectionEvent.HighlightBlock',
-        'RenderHighlightEvent' : 'DrawSelectionEvent',
-        'ViewportEvent.ComputeFov' : 'EntityViewRenderEvent.FieldOfView',
-        'ViewportEvent.ComputeCameraAngles' : 'EntityViewRenderEvent.CameraSetup',
-        'ViewportEvent.ComputeFogColor' : 'EntityViewRenderEvent.FogColors',
-        'ViewportEvent' : 'EntityViewRenderEvent',
-        'event.getPartialTick()' : 'event.getPartialTicks()',
-        'class HookahBlockItem extends BlockItem' : 'class HookahBlockItem extends ChestBlockItem',
-        'RenderLevelStageEvent.Stage.AFTER_ENTITIES' : 'RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS',
-        'RenderLevelStageEvent.Stage.AFTER_LEVEL' : 'RenderLevelStageEvent.Stage.AFTER_WEATHER',
-        'event.getPlayerSkin(skin)' : 'event.getSkin(skin)',
-        'event.registerSpriteSet(' : 'event.register(',
-        'IEventBus modBus = context.getModEventBus();' : 'software.bernie.geckolib3.GeckoLib.initialize(); IEventBus modBus = context.getModEventBus();',
-        'ModCreativeTabs.TABS.bind(modBus);' : 'LOGGER.debug("Created hookah creative tab {}", ModCreativeTabs.HOOKAH_TAB.getDisplayName());',
-        'player.openMenu(provider, buf -> {' : 'net.minecraftforge.network.NetworkHooks.openGui(player, provider, buf -> {',
-        'ServerGameplay.tick(event.getServer())' : 'ServerGameplay.tick(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer())',
-        'ServerGameplay.placeWorn(event.getEntity(),' : 'ServerGameplay.placeWorn(event.getPlayer(),',
-        'ServerGameplay.interact(event.getEntity(),' : 'ServerGameplay.interact(event.getPlayer(),',
-        'class Serializer implements RecipeSerializer<HookahUpgradeRecipe>' :
-                'class Serializer extends net.minecraftforge.registries.ForgeRegistryEntry<RecipeSerializer<?>> implements RecipeSerializer<HookahUpgradeRecipe>',
-        'MapCodec' : 'Codec',
-        'RecordCodecBuilder.mapCodec' : 'RecordCodecBuilder.create',
-        'net.neoforged.bus.api.' : 'net.minecraftforge.eventbus.api.',
-        'net.neoforged.fml.' : 'net.minecraftforge.fml.',
-        'ModConfigSpec' : 'ForgeConfigSpec',
-        'CommonHooks' : 'ForgeHooks',
-        'event.tick.ServerTickEvent' : 'event.TickEvent.ServerTickEvent'
-]
+apply from: 'aliases.gradle'
 apply from: '../shared.gradle'
 apply from: '../resources.gradle'
 

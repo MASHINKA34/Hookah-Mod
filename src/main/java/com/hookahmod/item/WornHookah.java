@@ -53,7 +53,7 @@ public final class WornHookah {
 
     public static ItemStack itemAt(ItemStack stack, int slot) {
         ItemContainerContents contents = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
-        return slot < contents.getSlots() ? contents.getStackInSlot(slot) : ItemStack.EMPTY;
+        return contents.stream().skip(slot).findFirst().orElse(ItemStack.EMPTY);
     }
 
     public static HookahHoseType getHoseType(ItemStack stack) {

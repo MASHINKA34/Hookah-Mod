@@ -12,7 +12,6 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.Direction;
@@ -20,13 +19,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import com.mojang.math.Axis;
 
 import java.util.UUID;
 
-public class HookahBlockEntityRenderer implements BlockEntityRenderer<HookahBlockEntity> {
+public class HookahBlockEntityRenderer implements HookahRenderBounds {
 
     private final HoseMotion hoseMotion = new HoseMotion();
     private static final ResourceLocation COAL_TEX = HookahMod.id("textures/entity/hookah_charcoal_cube.png");
@@ -204,20 +202,6 @@ public class HookahBlockEntityRenderer implements BlockEntityRenderer<HookahBloc
                 .setLight(light)
                 .setNormal(mat, nx, ny, nz);
     }
-
-
-
-    // Coal cube, tobacco disc and the (possibly long, draped) hose render
-    // outside the 1x1x1 block cell. Without a widened box the BER gets
-    // frustum-culled the moment the block's own cell leaves view — e.g. the
-    // coal vanishes when you tilt the camera up at close range.
-    @Override
-    public AABB getRenderBoundingBox(HookahBlockEntity be) {
-        return new AABB(be.getBlockPos()).inflate(Math.max(2.0, be.getHoseType().getMaxLength() + 1.0));
-    }
-
-    @Override
-    public boolean shouldRenderOffScreen(HookahBlockEntity be) { return false; }
 
     @Override
     public int getViewDistance() { return Math.max(32, (int) Math.sqrt(HookahHoseType.maxRangeSqr()) + 16); }

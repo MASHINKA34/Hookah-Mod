@@ -46,8 +46,7 @@ final class DrawMeter {
         Strength strength = Strength.at(charge);
         int stripY = strength.stripY(heldTicks);
         int x = (graphics.guiWidth() - WIDTH) / 2;
-        int occupied = Math.max(mc.gui.leftHeight, mc.gui.rightHeight);
-        // The height counters point to the top of the next vanilla status row.
+        int occupied = MeterLayout.occupied(mc);
         int y = Math.max(0, graphics.guiHeight() - occupied + 6 - HEIGHT);
         graphics.blit(TEXTURE, x, y, 0, 0, WIDTH, HEIGHT, WIDTH, TEXTURE_HEIGHT);
         int filled = Math.round(TRACK_WIDTH * charge);
@@ -69,8 +68,7 @@ final class DrawMeter {
 
         // Leave room above the meter for the item name and action bar. Vanilla lowers the name in Creative.
         int nextHeight = graphics.guiHeight() - y + mc.font.lineHeight + 2 + (mc.gameMode.canHurtPlayer() ? 0 : 14);
-        mc.gui.leftHeight = Math.max(mc.gui.leftHeight, nextHeight);
-        mc.gui.rightHeight = Math.max(mc.gui.rightHeight, nextHeight);
+        MeterLayout.reserve(mc, nextHeight);
     }
 
     enum Strength {

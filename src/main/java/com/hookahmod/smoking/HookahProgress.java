@@ -48,7 +48,7 @@ public record HookahProgress(int smokePuffs, int waterPuffs,
     }
 
     private static ItemStack itemAt(ItemContainerContents contents, int slot) {
-        return slot < contents.getSlots() ? contents.getStackInSlot(slot) : ItemStack.EMPTY;
+        return contents.stream().skip(slot).findFirst().orElse(ItemStack.EMPTY);
     }
 
     public static HookahProgress read(CompoundTag tag) {

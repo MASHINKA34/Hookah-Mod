@@ -68,7 +68,7 @@ ext.loaderAliases = [
         'private void hookahmod$hasMix(' : 'private static void hookahmod$hasMix(',
         'private void hookahmod$mix(' : 'private static void hookahmod$mix(',
         'context.tickCounter()' : 'context.tickDelta()',
-        'class HookahMouthpieceItem extends Item implements GeoItem' : 'class HookahMouthpieceItem extends FabricAnimatedItem',
+        'class AnimatedMouthpiece extends Item implements GeoItem' : 'class AnimatedMouthpiece extends FabricAnimatedItem',
         'var mouthpiece = new HookahMouthpieceRenderer();' :
                 'var mouthpiece = software.bernie.geckolib.animatable.client.RenderProvider.of(ModItems.HOOKAH_MOUTHPIECE.get()).getCustomRenderer();',
         'ServerPlayerEvents.JOIN.register(IntoxicationState::sync);' :

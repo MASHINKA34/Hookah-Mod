@@ -1,0 +1,117 @@
+plugins {
+    id 'fabric-loom' version '1.8.13'
+}
+
+def root = file('../../..')
+def props = new Properties()
+new File(root, 'gradle.properties').withInputStream { props.load(it) }
+version = props.mod_version
+group = props.mod_group_id
+base.archivesName = "${props.mod_id}-fabric-1.21.1"
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+logger.info("Configuring Hookahs {} for Fabric Minecraft 1.21.1", version)
+
+repositories {
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeModule 'maven.modrinth', 'forge-config-api-port' }
+    }
+    maven {
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroup 'software.bernie.geckolib' }
+    }
+    maven {
+        url = 'https://maven.blamejared.com'
+        content { includeGroup 'mezz.jei' }
+    }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.1'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.20.1'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.19+1.21.1'
+    modImplementation 'maven.modrinth:forge-config-api-port:v21.1.6-1.21.1-Fabric'
+    // Loom strips the nested NightConfig jars in the development runtime.
+    runtimeOnly 'com.electronwill.night-config:core:3.8.0'
+    runtimeOnly 'com.electronwill.night-config:toml:3.8.0'
+    modImplementation 'software.bernie.geckolib:geckolib-fabric-1.21.1:4.7.4'
+    modCompileOnly "mezz.jei:jei-1.21.1-fabric-api:${props.jei_version}"
+    modRuntimeOnly "mezz.jei:jei-1.21.1-fabric:${props.jei_version}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/hookahmod.accesswidener')
+    runs {
+        client { runDir 'run/client' }
+        server { runDir 'run/server' }
+    }
+}
+
+def original = new File(root, 'src/main')
+def common = file('../common/src/main')
+def aliases = [
+        'net.neoforged.fml.event.config.ModConfigEvent' : 'net.neoforged.fml.config.ModConfig',
+        'ModConfigEvent.Loading event' : 'ModConfig event',
+        'ModConfigEvent.Reloading event' : 'ModConfig event',
+        'event.getConfig().getSpec()' : 'event.getSpec()',
+        'CreativeModeTab.builder()' : 'net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup.builder()',
+        'new SimpleParticleType(false)' : 'net.fabricmc.fabric.api.particle.v1.FabricParticleTypes.simple(false)',
+        'getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player)' :
+                'getCloneItemStack(LevelReader level, BlockPos pos, BlockState state)',
+        'net.neoforged.neoforge.client.event.ViewportEvent' : 'com.hookahmod.client.ViewportEvent'
+]
+def shared = tasks.register('prepareSharedJava', Sync) {
+    def platform = file('src/main/java')
+    def sharedJava = new File(common, 'java')
+    inputs.property('aliases', aliases)
+    inputs.files(fileTree(platform), fileTree(sharedJava)).withPathSensitivity(PathSensitivity.RELATIVE)
+    from(new File(original, 'java')) {
+        exclude { entry -> !entry.directory && (new File(platform, entry.path).isFile() || new File(sharedJava, entry.path).isFile()) }
+        // Fabric uses its own brewing hooks, loot table events and transfer API.
+        exclude '**/recipe/*BrewingRecipe.java', '**/loot/AddItemLootModifier.java', '**/integration/WhiteMonsterFluidHandler.java'
+        filteringCharset = 'UTF-8'
+        filter { String line ->
+            aliases.each { from, to -> line = line.replace(from, to) }
+            line
+        }
+    }
+    into layout.buildDirectory.dir('generated/sources/fabric')
+}
+sourceSets.main.java.srcDir(shared)
+sourceSets.main.java.srcDir(new File(common, 'java'))
+
+tasks.named('processResources', ProcessResources) {
+    inputs.properties(props.findAll { k, v -> k.startsWith('mod_') })
+    from(new File(common, 'resources'))
+    from(new File(original, 'resources')) {
+        exclude 'META-INF/**', 'data/neoforge/**', 'data/hookahmod/loot_modifiers/**'
+        exclude 'data/hookahmod/recipe/create/**', 'data/hookahmod/recipe/hookah_water_bottle.json'
+    }
+    filteringCharset = 'UTF-8'
+    filesMatching(['fabric.mod.json', 'pack.mcmeta']) { expand(props) }
+    doLast {
+        def recipes = fileTree(destinationDir).matching { include 'data/hookahmod/recipe/*.json' }
+        int converted = 0
+        recipes.each { recipe ->
+            def json = new groovy.json.JsonSlurper().parse(recipe, 'UTF-8')
+            def conditions = json.remove('neoforge:conditions')
+            if (conditions != null) {
+                json['fabric:load_conditions'] = conditions.collect { condition ->
+                    boolean negative = condition.type == 'neoforge:not'
+                    def check = negative ? condition.value : condition
+                    if (check.type != 'neoforge:mod_loaded') throw new GradleException("Unknown condition in ${recipe.name}")
+                    def present = [condition: 'fabric:all_mods_loaded', values: [check.modid]]
+                    negative ? [condition: 'fabric:not', value: present] : present
+                }
+                recipe.setText(groovy.json.JsonOutput.toJson(json), 'UTF-8')
+                converted++
+            }
+        }
+        logger.info("Converted {} Fabric conditional recipes", converted)
+    }
+}

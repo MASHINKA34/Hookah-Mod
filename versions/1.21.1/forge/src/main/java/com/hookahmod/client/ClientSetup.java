@@ -49,6 +49,9 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        // Register before HumanoidModel caches its enum switch table on the first rendered player.
+        var inhale = ArmPoses.inhale();
+        HookahMod.LOGGER.info("Registered hookah arm pose name={} index={}", inhale.name(), inhale.ordinal());
         event.enqueueWork(() -> net.minecraft.client.gui.screens.MenuScreens.register(ModMenuTypes.HOOKAH.get(), HookahScreen::new));
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onKeyInput);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onClientTick);

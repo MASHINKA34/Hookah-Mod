@@ -1,6 +1,10 @@
 ext.legacyAliases = [
         // Registry.containsKey(ResourceLocation) is client-only in 1.16.
         'Registry.ITEM.containsKey(id)' : 'Registry.ITEM.keySet().contains(id)',
+        // Item.getDescription is stripped on the dedicated server.
+        'stackForState(state).getItem().getDescription()' :
+                'new net.minecraft.network.chat.TranslatableComponent(stackForState(state).getDescriptionId())',
+        'stack.getItem().getDescription()' : 'new net.minecraft.network.chat.TranslatableComponent(stack.getDescriptionId())',
         'voxels.fill(x, y, z)' : 'voxels.setFull(x, y, z, true, true)',
         'Mth.DEG_TO_RAD' : '((float) Math.PI / 180.0f)',
         'Mth.HALF_PI' : '((float) Math.PI * 0.5f)',

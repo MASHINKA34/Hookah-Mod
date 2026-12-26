@@ -1,0 +1,73 @@
+def game = projectDir.parentFile.name
+def hasJei = game == '1.18.2'
+ext.excludedPlatformSources = ['**/item/FabricAnimatedItem.java']
+// JEI first publishes a Fabric API for this branch on Minecraft 1.18.2.
+if (!hasJei) ext.excludedPlatformSources += ['**/integration/HookahJeiPlugin.java']
+ext.loaderAliases = [
+        'BlockEntityType.Builder.of(' : 'net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(',
+        'The 1.19 atlas' : 'The 1.18 atlas',
+        'id -> HookahMod.MOD_ID.equals(id.getNamespace()) && id.getPath().endsWith(".png")' : 'name -> name.endsWith(".png")',
+        'for (var id : textures.keySet()) {' : 'for (var id : textures) { if (!HookahMod.MOD_ID.equals(id.getNamespace())) continue;',
+        'Minecraft.getInstance().getResourceManager().openAsReader(new ResourceLocation(name))' : 'LegacyModelResources.open(name)',
+        'getResultItem(RegistryAccess.EMPTY)' : 'getResultItem()',
+        'RegistryAccess access, Recipe<?> recipe' : 'Recipe<?> recipe',
+        'recipe.getResultItem(access)' : 'recipe.getResultItem()',
+        'camera.rotation().rotateZ((float) Math.toRadians(angles.getRoll()))' :
+                'camera.rotation().mul(com.mojang.math.Vector3f.ZP.rotationDegrees(angles.getRoll()))',
+        'canConvertToSource(Level level)' : 'canConvertToSource()',
+        'fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry' : 'net.minecraftforge.api.ModLoadingContext',
+        'fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents' : 'net.minecraftforge.api.fml.event.config.ModConfigEvent',
+        'NeoForgeModConfigEvents.loading(MOD_ID).register(config -> {' :
+                'ModConfigEvent.LOADING.register(config -> { if (!MOD_ID.equals(config.getModId())) return;',
+        'NeoForgeModConfigEvents.reloading(MOD_ID).register(config -> {' :
+                'ModConfigEvent.RELOADING.register(config -> { if (!MOD_ID.equals(config.getModId())) return;',
+        'NeoForgeConfigRegistry.INSTANCE.register(' : 'ModLoadingContext.registerConfig(',
+        'var loader = FabricLoader.getInstance();' : 'software.bernie.geckolib3.GeckoLib.initialize(); var loader = FabricLoader.getInstance();',
+        'net.neoforged.fml.config.ModConfig' : 'net.minecraftforge.fml.config.ModConfig',
+        'net.fabricmc.fabric.api.loot.v3.' : 'net.fabricmc.fabric.api.loot.v2.',
+        '(key, table, source, registries) -> {' : '(resources, manager, id, table, source) -> {',
+        'var id = key.location();' : '',
+        '"blocks/short_grass"' : '"blocks/grass"',
+        'private void hookahmod$ingredient(' : 'private static void hookahmod$ingredient(',
+        'private void hookahmod$hasMix(' : 'private static void hookahmod$hasMix(',
+        'private void hookahmod$mix(' : 'private static void hookahmod$mix(',
+        'context.tickCounter()' : 'context.tickDelta()',
+        'mouthpiece::renderByItem' : 'mouthpiece',
+        'public void renderByItem(ItemStack stack, TransformType view' : 'public void render(ItemStack stack, TransformType view',
+        'super.renderByItem(stack, view' : 'super.render(stack, view',
+        'ServerPlayerEvents.JOIN.register(IntoxicationState::sync);' :
+                'net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((connection, sender, server) -> IntoxicationState.sync(connection.player));',
+        'ServerPlayerEvents.LEAVE.register(player -> ServerGameplay.release(player, false));' :
+                'net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((connection, server) -> ServerGameplay.release(connection.player, false));',
+        'super(base);' : 'this.wrapped = base;',
+        'var top = context.topLevelId();' : 'var id = context.id();',
+        'top != null && ModelResourceLocation.INVENTORY_VARIANT.equals(top.variant())' :
+                'id instanceof ModelResourceLocation top && "inventory".equals(top.getVariant())',
+        'var id = item ? top.id() : context.resourceId();' : '',
+        'ResourceLocation.parse(' : 'new ResourceLocation(',
+        'sprite.getU(vertices[' : 'sprite.getU(16.0 * vertices[',
+        'sprite.getV(vertices[' : 'sprite.getV(16.0 * vertices[',
+        'net.neoforged.neoforge.common.ModConfigSpec' : 'net.minecraftforge.common.ForgeConfigSpec',
+        'ModConfigSpec' : 'ForgeConfigSpec',
+        'net.neoforged.fml.event.config.ModConfigEvent' : 'net.minecraftforge.fml.config.ModConfig',
+        'ModConfigEvent.Loading event' : 'ModConfig event',
+        'ModConfigEvent.Reloading event' : 'ModConfig event',
+        'event.getConfig().getSpec()' : 'event.getSpec()',
+        'ModCreativeTabs.TABS.bind(BuiltInRegistries.CREATIVE_MODE_TAB);' : 'ModCreativeTabs.register();',
+        'new SimpleParticleType(false)' : 'net.fabricmc.fabric.api.particle.v1.FabricParticleTypes.simple(false)',
+        'net.neoforged.neoforge.client.event.ViewportEvent' : 'com.hookahmod.client.ViewportEvent',
+        'net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions' : 'com.hookahmod.client.BreakEffects',
+        'implements IClientBlockExtensions' : 'implements BreakEffects',
+        'new BlockParticleOption(ParticleTypes.BLOCK, state).setPos(pos)' : 'new BlockParticleOption(ParticleTypes.BLOCK, state)',
+        'ResourceLocation.fromNamespaceAndPath(' : 'new ResourceLocation(',
+        'ResourceLocation.withDefaultNamespace(' : 'new ResourceLocation('
+]
+if (game != '1.18.2') {
+    ext.loaderAliases += [
+            'net.fabricmc.fabric.api.loot.v2.LootTableEvents' : 'net.fabricmc.fabric.api.loot.v1.event.LootTableLoadingCallback',
+            'LootTableEvents.MODIFY' : 'LootTableLoadingCallback.EVENT',
+            'import net.minecraft.client.gui.screens.MenuScreens;' : 'import net.fabricmc.fabric.api.client.screenhandler.v1.ScreenRegistry;',
+            'MenuScreens.register(' : 'ScreenRegistry.register(',
+            'ModMenuTypes.MENUS.bind(BuiltInRegistries.MENU);' : 'ModMenuTypes.register();'
+    ]
+}

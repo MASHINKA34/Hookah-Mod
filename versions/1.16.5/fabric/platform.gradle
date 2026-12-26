@@ -1,0 +1,135 @@
+def game = projectDir.parentFile.name
+def root = file('../../..')
+def props = new Properties()
+new File(root, 'gradle.properties').withInputStream { props.load(it) }
+version = props.mod_version
+group = props.mod_group_id
+base.archivesName = "${props.mod_id}-fabric-${game}"
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+logger.info("Configuring Hookahs {} for Fabric Minecraft ${game}", version)
+
+repositories {
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content {
+            includeModule 'maven.modrinth', 'forge-config-api-port'
+            includeModule 'maven.modrinth', 'geckolib'
+        }
+    }
+}
+
+// Loom strips the nested mod list from the development copy. Keep the two original
+// NightConfig modules on the development classpath with their Fabric metadata intact.
+def configPort = 'maven.modrinth:forge-config-api-port:p2C10JUL'
+def portJar = configurations.detachedConfiguration(dependencies.create(configPort))
+def nightConfig = tasks.register('prepareNightConfig', Sync) {
+    from({ zipTree(portJar.singleFile) }) { include 'META-INF/jars/*.jar' }
+    into layout.buildDirectory.dir('config-libraries')
+}
+
+configurations { bundledMath }
+dependencies {
+    implementation 'org.joml:joml:1.10.5'
+    bundledMath 'org.joml:joml:1.10.5'
+    minecraft "com.mojang:minecraft:${game}"
+    // GeckoLib 3 also declares getTextureLocation(Entity). Keep the vanilla method
+    // distinct during development so Loom can remap both back to intermediary.
+    mappings loom.layered {
+        officialMojangMappings()
+        mappings(project.file('renderer.tiny')) { mergeNamespace('official') }
+    }
+    modImplementation 'net.fabricmc:fabric-loader:0.20.1'
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+    modImplementation configPort
+    implementation files(nightConfig).asFileTree.matching { include '**/*.jar' }
+    modImplementation 'maven.modrinth:geckolib:Z8ZwOmeO'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xmaxerrs', '1000'])
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/hookahmod.accesswidener')
+    runs {
+        client { runDir 'run/client' }
+        server { runDir 'run/server' }
+    }
+}
+
+apply from: '../../1.18.2/fabric/aliases.gradle'
+apply from: '../../1.16.5/aliases.gradle'
+ext.loaderAliases.remove('BlockEntityType.Builder.of(')
+ext.excludedPlatformSources += ['**/client/LegacySocket.java', '**/BlockEntitySync.java']
+ext.legacyAliases += [
+        '.reverse()' : '.scale(-1.0)',
+        'base.getGroup()' : 'base.group',
+        'ingredient.is(ServerEvents.coffeeIngredient())' : 'ingredient.getItem().equals(ServerEvents.coffeeIngredient())',
+        'public CompoundTag getUpdateTag()' : 'public CompoundTag toClientTag(CompoundTag tag)',
+        'CompoundTag tag = super.getUpdateTag();' : 'HookahMod.LOGGER.debug("Sending hookah state to Fabric client pos={}", worldPosition);',
+        'new ClientboundBlockEntityDataPacket(worldPosition, -1, getUpdateTag())' : 'super.getUpdatePacket()',
+        'software.bernie.geckolib3.renderers.geo.GeoItemRenderer' : 'software.bernie.geckolib3.renderer.geo.GeoItemRenderer',
+        'client.rendering.v1.BlockEntityRendererRegistry' : 'client.rendereregistry.v1.BlockEntityRendererRegistry',
+        'BlockEntityRendererRegistry.register(' : 'BlockEntityRendererRegistry.INSTANCE.register(',
+        'client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback' :
+                'client.rendereregistry.v1.LivingEntityFeatureRendererRegistrationCallback',
+        '(type, renderer, layers, context)' : '(type, renderer, layers)',
+        'import net.fabricmc.fabric.api.client.render.fluid.v1.SimpleFluidRenderHandler;' : '',
+        'import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;' : '',
+        'var still = new ResourceLocation("block/water_still");' : '',
+        'var flow = new ResourceLocation("block/water_flow");' : '',
+        'var registry = FluidRenderHandlerRegistry.INSTANCE;' : '',
+        'registry.register(ModFluids.' : 'LegacyFluidRenderer.register(ModFluids.',
+        'new SimpleFluidRenderHandler(still, flow, 0xFFF4FBFF))' : '0xFFF4FBFF)',
+        'new SimpleFluidRenderHandler(still, flow, 0xFFE9F8FF))' : '0xFFE9F8FF)',
+        'import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;' :
+                'import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;',
+        'HookahBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {}' :
+                'HookahBlockEntityRenderer(BlockEntityRenderDispatcher ctx) { super(ctx); }'
+]
+ext.legacySourceRoots = [file('../../1.18/fabric/src/main/java')]
+apply from: '../../1.18.1/shared.gradle'
+apply from: '../../1.16.5/resources.gradle'
+tasks.named('prepareSharedJava', Sync) {
+    inputs.file(file('../../1.16.5/fabric/platform.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    // The equipment slot resolver still belongs to Mob on Minecraft 1.16.
+    filesMatching('**/mixin/EquipmentMixin.java') {
+        filter { String line -> line.replace('LivingEntity', 'Mob') }
+    }
+}
+sourceSets.main.java.srcDir('../../fabric-common/src/main/java')
+apply from: '../../fabric-models.gradle'
+
+tasks.named('processResources', ProcessResources) {
+    def tabKey = 'itemGroup.hookahmod.hookah'
+    inputs.property('creativeTab', tabKey)
+    filesMatching('assets/hookahmod/lang/*.json') {
+        filter { String line -> line.replace('"itemGroup.hookahmod"', '"' + tabKey + '"') }
+    }
+}
+
+apply from: '../../1.16.5/java8.gradle'
+def devJar = tasks.named('shadeDowngradedApi', Jar)
+tasks.named('remapJar') {
+    dependsOn devJar
+    inputFile = devJar.flatMap { it.archiveFile }
+}
+
+def prepareDev = tasks.register('prepareJava8', Sync) {
+    dependsOn devJar
+    from({ zipTree(devJar.get().archiveFile.get().asFile) })
+    into layout.buildDirectory.dir('java8/classes')
+    doLast { logger.lifecycle("Prepared Hookahs Java 8 classes for Fabric {}", game) }
+}
+def legacyLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
+tasks.withType(JavaExec).configureEach {
+    if (name in ['runClient', 'runServer']) {
+        dependsOn prepareDev
+        javaLauncher = legacyLauncher
+        // Loom mutates its existing FileCollection in setClasspath. Copy the
+        // providers first so the replacement cannot reference itself.
+        def gameClasspath = files(classpath.from.toList())
+        classpath = files(prepareDev) + (gameClasspath - sourceSets.main.output)
+    }
+}

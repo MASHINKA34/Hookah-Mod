@@ -1,0 +1,197 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+def root = file('../../..')
+def props = new Properties()
+new File(root, 'gradle.properties').withInputStream { props.load(it) }
+version = props.mod_version
+group = props.mod_group_id
+base.archivesName = "${props.mod_id}-forge-1.21.1"
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+def forgeVersion = '52.1.0'
+def runRoot = file(providers.gradleProperty('hookahRunDir').getOrElse('run'))
+logger.info("Configuring Hookahs {} for Forge {} Minecraft 1.21.1", version, forgeVersion)
+
+sourceSets {
+    gameTest {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
+minecraft {
+    mappings channel: 'official', version: '1.21.1'
+    reobf = false
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+    runs {
+        configureEach {
+            workingDirectory new File(runRoot, name)
+            property 'forge.logging.console.level', System.getenv('LOG_LEVEL') ?: 'info'
+        }
+        client { args '--mixin', 'hookahmod.mixins.json' }
+        client2 {
+            parent runs.client
+            args '--username', 'Dev2'
+        }
+        server { args '--nogui' }
+        gameTestServer {
+            sources sourceSets.main, sourceSets.gameTest
+            property 'forge.enabledGameTestNamespaces', 'hookahmod_tests'
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroup 'software.bernie.geckolib' }
+    }
+    maven {
+        url = 'https://maven.blamejared.com'
+        content { includeGroup 'mezz.jei' }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:1.21.1-${forgeVersion}"
+    implementation 'software.bernie.geckolib:geckolib-forge-1.21.1:4.7.4'
+    compileOnly "mezz.jei:jei-1.21.1-forge-api:${props.jei_version}"
+    runtimeOnly "mezz.jei:jei-1.21.1-forge:${props.jei_version}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Keep gameplay in the shared sources. Only platform entry points with different
+// behavior have an implementation in this module.
+def common = file('../common/src/main')
+def original = new File(root, 'src/main')
+def aliases = [
+        'net.neoforged.neoforge.' : 'net.minecraftforge.',
+        'net.neoforged.bus.api.' : 'net.minecraftforge.eventbus.api.',
+        'net.neoforged.fml.' : 'net.minecraftforge.fml.',
+        'ModConfigSpec' : 'ForgeConfigSpec',
+        'CommonHooks' : 'ForgeHooks',
+        'RegisterBrewingRecipesEvent' : 'BrewingRecipeRegisterEvent',
+        'event.getBuilder().addRecipe(' : 'event.addRecipe(',
+        'event.tick.ServerTickEvent' : 'event.TickEvent.ServerTickEvent'
+]
+def shared = tasks.register('prepareSharedJava', Sync) {
+    def platform = file('src/main/java')
+    inputs.property('aliases', aliases)
+    inputs.files(fileTree(platform)).withPathSensitivity(PathSensitivity.RELATIVE)
+    def sharedJava = new File(common, 'java')
+    inputs.files(fileTree(sharedJava)).withPathSensitivity(PathSensitivity.RELATIVE)
+    from(new File(original, 'java')) {
+        exclude { entry -> !entry.directory && (new File(platform, entry.path).isFile() || new File(sharedJava, entry.path).isFile()) }
+        filteringCharset = 'UTF-8'
+        filter { String line ->
+            aliases.each { from, to -> line = line.replace(from, to) }
+            line
+        }
+    }
+    into layout.buildDirectory.dir('generated/sources/forge')
+}
+sourceSets.main.java.srcDir(shared)
+sourceSets.main.java.srcDir(new File(common, 'java'))
+
+// Keep the full set of regression scenarios out of the release jar. Only the
+// loader callbacks and test player transport vary between the two APIs.
+def testAliases = [
+        'net.neoforged.neoforge.common.util.FakePlayer': 'com.hookahmod.gametest.FakePlayer',
+        'net.neoforged.neoforge.common.NeoForge': 'net.minecraftforge.common.MinecraftForge',
+        'NeoForge.EVENT_BUS': 'MinecraftForge.EVENT_BUS',
+        'getBlockSnapshot().getState()': 'getBlockSnapshot().getReplacedBlock()',
+        'PrefixGameTestTemplate(false)': 'GameTestDontPrefix',
+        'PrefixGameTestTemplate': 'GameTestDontPrefix',
+        '@GameTestHolder("hookahmod_tests")': '@GameTestHolder(namespace = "hookahmod_tests")',
+        '@GameTest(template =': '@GameTest(batch = "hookahmod_tests", template =',
+        'import net.neoforged.neoforge.network.handling.ServerPayloadContext;': '',
+        'var context = new ServerPayloadContext(player.connection, OpenWornHookahPayload.TYPE.id());': '',
+        'NetworkHandler.receive(new OpenWornHookahPayload(), context,': 'HookahPackets.deliver(new OpenWornHookahPayload(), player,',
+        'OptionalInt openMenu': 'void openMenu',
+        'RegistryFriendlyByteBuf': 'FriendlyByteBuf',
+        'return OptionalInt.empty();': 'return;',
+        'return OptionalInt.of(menu.containerId);': 'return;',
+        'return OptionalInt.of(1);': 'return;'
+] + aliases
+def sharedTests = tasks.register('prepareSharedGameTests', Sync) {
+    inputs.property('aliases', testAliases)
+    from(new File(root, 'src/gameTest/java')) {
+        filteringCharset = 'UTF-8'
+        filter { String line ->
+            testAliases.each { from, to -> line = line.replace(from, to) }
+            line
+        }
+    }
+    into layout.buildDirectory.dir('generated/sources/forgeTests')
+}
+sourceSets.gameTest.java.srcDir(sharedTests)
+tasks.named('processGameTestResources', ProcessResources) {
+    from(new File(root, 'src/gameTest/resources')) { include 'data/**' }
+    from(new File(original, 'resources')) {
+        include 'pack.mcmeta'
+        expand(props)
+    }
+}
+
+// Forge 52 discovers each development module from one directory.
+sourceSets.configureEach { source ->
+    def outputDir = layout.buildDirectory.dir("sourceSets/${source.name}")
+    source.output.resourcesDir = outputDir
+    source.java.destinationDirectory = outputDir
+}
+
+tasks.named('processResources', ProcessResources) {
+    inputs.properties(props.findAll { k, v -> k.startsWith('mod_') })
+    from(new File(common, 'resources'))
+    from(new File(original, 'resources')) {
+        exclude 'META-INF/**', 'data/neoforge/data_maps/**', 'data/hookahmod/recipe/create/**'
+        exclude 'data/hookahmod/recipe/hookah_water_bottle.json'
+        eachFile { entry ->
+            if (entry.path.startsWith('data/neoforge/')) entry.path = entry.path.replace('data/neoforge/', 'data/forge/')
+        }
+        filesMatching('**/*.json') {
+            filter { String line -> line.replace('neoforge:', 'forge:') }
+        }
+    }
+    filteringCharset = 'UTF-8'
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) { expand(props) }
+    // Forge 52 reads a single condition object. Preserve both the Croptopia
+    // recipes and their vanilla fallbacks from the shared data pack.
+    doLast {
+        def recipes = fileTree(destinationDir).matching { include 'data/hookahmod/recipe/*.json' }
+        int converted = 0
+        recipes.each { recipe ->
+            def json = new groovy.json.JsonSlurper().parse(recipe, 'UTF-8')
+            def conditions = json.remove('forge:conditions')
+            if (conditions != null) {
+                if (conditions.size() != 1) throw new GradleException("Unexpected conditions in ${recipe.name}")
+                json['forge:condition'] = conditions.first()
+                recipe.setText(groovy.json.JsonOutput.toJson(json), 'UTF-8')
+                converted++
+            }
+        }
+        logger.info("Converted {} Forge conditional recipes", converted)
+    }
+}
+
+tasks.named('jar', Jar) {
+    manifest.attributes('MixinConfigs': 'hookahmod.mixins.json', 'Implementation-Version': project.version)
+}
+
+// Forge can exit with status zero on an early launch failure, even with no tests.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    doLast {
+        def log = new File(runRoot, 'gameTestServer/logs/latest.log')
+        def scenarios = sourceSets.gameTest.allJava.files.sum { it.getText('UTF-8').count('@GameTest(') }
+        if (!log.isFile() || !scenarios || !log.getText('UTF-8').contains("All ${scenarios} required tests passed")) {
+            throw new GradleException("Expected ${scenarios} successful Forge game tests. Check ${log}")
+        }
+        logger.lifecycle("Verified all {} Forge game tests", scenarios)
+    }
+}

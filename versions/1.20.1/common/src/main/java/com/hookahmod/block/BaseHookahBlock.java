@@ -7,7 +7,6 @@ import com.hookahmod.item.HookahHoseItem;
 import com.hookahmod.item.HookahTier;
 import com.hookahmod.item.TieredHookahItem;
 import com.hookahmod.integration.KingdomsIntegration;
-import com.hookahmod.registry.ModBlockEntities;
 import com.hookahmod.registry.ModBlocks;
 import com.hookahmod.registry.ModItems;
 import net.minecraft.core.BlockPos;
@@ -31,12 +30,8 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityTicker;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -53,7 +48,7 @@ import com.hookahmod.PlatformHooks;
 
 import java.util.List;
 
-public abstract class BaseHookahBlock extends HorizontalDirectionalBlock implements EntityBlock {
+public abstract class BaseHookahBlock extends HorizontalDirectionalBlock implements HookahBlockFactory {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty HAS_COAL = BooleanProperty.create("has_coal");
@@ -136,30 +131,6 @@ public abstract class BaseHookahBlock extends HorizontalDirectionalBlock impleme
     @Override
     public boolean hasAnalogOutputSignal(BlockState state) {
         return false;
-    }
-
-    @Override
-    @Nullable
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) {
-            return createTickerHelper(type, ModBlockEntities.HOOKAH.get(),
-                    (lvl, pos, st, be) -> be.clientTick(lvl, pos, st));
-        }
-        return createTickerHelper(type, ModBlockEntities.HOOKAH.get(),
-                (lvl, pos, st, be) -> be.serverTick(lvl, pos, st));
-    }
-
-    @Nullable
-    @Override
-    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new HookahBlockEntity(pos, state);
-    }
-
-    @SuppressWarnings("unchecked")
-    @Nullable
-    private static <A extends BlockEntity, E extends BlockEntity> BlockEntityTicker<A> createTickerHelper(
-            BlockEntityType<A> actualType, BlockEntityType<E> expectedType, BlockEntityTicker<? super E> ticker) {
-        return expectedType == actualType ? (BlockEntityTicker<A>) ticker : null;
     }
 
     @Override

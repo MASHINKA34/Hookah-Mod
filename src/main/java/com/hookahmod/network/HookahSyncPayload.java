@@ -8,7 +8,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -36,20 +36,18 @@ public record HookahSyncPayload(BlockPos pos, Optional<UUID> activePlayer) imple
     // payload's only remaining job is to mirror the active-player session into
     // the client-side ActiveSessions so the mouthpiece's client-side use() gate
     // works for the local player.
-    public static void handle(HookahSyncPayload payload, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> {
-            Level level = ctx.player().level();
-            ActiveSessions sessions = ActiveSessions.of(level);
-            UUID localUuid = ctx.player().getUUID();
-            UUID activeUuid = payload.activePlayer.orElse(null);
-            if (localUuid.equals(activeUuid)) {
-                sessions.register(localUuid, level.dimension(), payload.pos);
-            } else {
-                var gp = sessions.get(localUuid);
-                if (gp != null && gp.pos().equals(payload.pos)) {
-                    sessions.unregister(localUuid);
-                }
+    public static void handle(HookahSyncPayload payload, Player recipient) {
+        Level level = recipient.level();
+        ActiveSessions sessions = ActiveSessions.of(level);
+        UUID localUuid = recipient.getUUID();
+        UUID activeUuid = payload.activePlayer.orElse(null);
+        if (localUuid.equals(activeUuid)) {
+            sessions.register(localUuid, level.dimension(), payload.pos);
+        } else {
+            var gp = sessions.get(localUuid);
+            if (gp != null && gp.pos().equals(payload.pos)) {
+                sessions.unregister(localUuid);
             }
-        });
+        }
     }
 }

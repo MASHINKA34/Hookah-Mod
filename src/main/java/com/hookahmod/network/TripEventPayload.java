@@ -7,7 +7,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.world.entity.player.Player;
 
 public record TripEventPayload(TripVisionType visionType, long seed) implements CustomPacketPayload {
 
@@ -26,7 +26,7 @@ public record TripEventPayload(TripVisionType visionType, long seed) implements 
         return TYPE;
     }
 
-    public static void handle(TripEventPayload payload, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> ClientBridge.triggerTrip(payload.visionType, payload.seed));
+    public static void handle(TripEventPayload payload, Player recipient) {
+        ClientBridge.triggerTrip(payload.visionType, payload.seed);
     }
 }

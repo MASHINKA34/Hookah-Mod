@@ -7,7 +7,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.world.entity.player.Player;
 
 public record IntoxicationSyncPayload(float value) implements CustomPacketPayload {
 
@@ -24,10 +24,8 @@ public record IntoxicationSyncPayload(float value) implements CustomPacketPayloa
         return TYPE;
     }
 
-    public static void handle(IntoxicationSyncPayload payload, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> {
-            ctx.player().setData(ModAttachments.INTOXICATION.get(), payload.value);
-            ClientBridge.setIntoxication(payload.value);
-        });
+    public static void handle(IntoxicationSyncPayload payload, Player recipient) {
+        ModAttachments.intoxication(recipient, payload.value);
+        ClientBridge.setIntoxication(payload.value);
     }
 }

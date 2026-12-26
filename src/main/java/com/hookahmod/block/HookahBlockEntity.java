@@ -37,7 +37,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.hookahmod.network.NetworkHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -143,7 +143,7 @@ public class HookahBlockEntity extends BlockEntity implements HookahHost {
         if (activePlayerUuid == null) return;
         if (level instanceof ServerLevel server && ActiveSessions.server().unregister(activePlayerUuid, this)) {
             ServerPlayer player = server.getServer().getPlayerList().getPlayer(activePlayerUuid);
-            if (player != null) PacketDistributor.sendToPlayer(player, WornHookahSyncPayload.release());
+            if (player != null) NetworkHandler.sendToPlayer(player, WornHookahSyncPayload.release());
         }
         activePlayerUuid = null;
         setChangedAndSync();
@@ -288,7 +288,7 @@ public class HookahBlockEntity extends BlockEntity implements HookahHost {
             if (activePlayerUuid != null) {
                 ServerPlayer active = server.getServer().getPlayerList().getPlayer(activePlayerUuid);
                 if (active != null) {
-                    PacketDistributor.sendToPlayer(active, new HookahSyncPayload(worldPosition, activePlayerUuid));
+                    NetworkHandler.sendToPlayer(active, new HookahSyncPayload(worldPosition, activePlayerUuid));
                 }
             }
         }

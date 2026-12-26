@@ -6,7 +6,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.world.entity.player.Player;
 
 public record VideoTripPayload(int durationTicks) implements CustomPacketPayload {
 
@@ -20,7 +20,7 @@ public record VideoTripPayload(int durationTicks) implements CustomPacketPayload
         return TYPE;
     }
 
-    public static void handle(VideoTripPayload payload, IPayloadContext ctx) {
-        ctx.enqueueWork(ClientBridge::startVideoTrip);
+    public static void handle(VideoTripPayload payload, Player recipient) {
+        ClientBridge.startVideoTrip();
     }
 }

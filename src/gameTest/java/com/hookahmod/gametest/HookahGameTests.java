@@ -588,7 +588,7 @@ public class HookahGameTests {
             }
             var item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("hookahmod", tier.itemId()));
             player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(item));
-            OpenWornHookahPayload.handle(new OpenWornHookahPayload(), context);
+            com.hookahmod.network.NetworkHandler.receive(new OpenWornHookahPayload(), context, OpenWornHookahPayload::handle);
             Component expected = Component.translatable("item.hookahmod." + tier.itemId());
             helper.assertTrue(openedTitles.equals(List.of(expected, expected, expected)),
                     "Expected the base, bowl and worn menus to show " + expected + ", got " + openedTitles);

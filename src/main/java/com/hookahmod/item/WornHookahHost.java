@@ -10,7 +10,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.hookahmod.network.NetworkHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -96,7 +96,7 @@ public record WornHookahHost(ServerPlayer wearer, ItemStack stack) implements Ho
     public void claim(ServerPlayer player) {
         ActiveSessions.server().beginWorn(player, wearer, stack);
         WornHookah.setActivePlayerUuid(stack, player.getUUID());
-        PacketDistributor.sendToPlayer(player, WornHookahSyncPayload.claim(wearer.getUUID()));
+        NetworkHandler.sendToPlayer(player, WornHookahSyncPayload.claim(wearer.getUUID()));
     }
 
     @Override

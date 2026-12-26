@@ -10,7 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.hookahmod.network.NetworkHandler;
 
 import java.util.List;
 import java.util.Map;
@@ -106,7 +106,7 @@ public final class ActiveSessions {
         session.release().run();
         if (owners.get(player) == session) {
             unregister(player);
-            PacketDistributor.sendToPlayer(session.player(), WornHookahSyncPayload.release());
+            NetworkHandler.sendToPlayer(session.player(), WornHookahSyncPayload.release());
         }
     }
 

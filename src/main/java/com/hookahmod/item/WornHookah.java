@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.hookahmod.network.NetworkHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -100,7 +100,7 @@ public final class WornHookah {
         if (released) {
             ServerPlayer activePlayer = wearer.server.getPlayerList().getPlayer(active);
             if (activePlayer != null) {
-                PacketDistributor.sendToPlayer(activePlayer, WornHookahSyncPayload.release());
+                NetworkHandler.sendToPlayer(activePlayer, WornHookahSyncPayload.release());
             }
         }
     }

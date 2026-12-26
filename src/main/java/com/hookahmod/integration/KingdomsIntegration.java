@@ -2,7 +2,7 @@ package com.hookahmod.integration;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.fml.ModList;
+import com.hookahmod.PlatformHooks;
 
 public final class KingdomsIntegration {
 
@@ -15,7 +15,7 @@ public final class KingdomsIntegration {
     private static final Class<?>[] PLAYER_POS = { ServerPlayer.class, BlockPos.class };
 
     private static final KingdomsBridge BRIDGE = new KingdomsBridge(
-            () -> ModList.get().isLoaded(KINGDOMS_MOD_ID), HOOKAH_INTEGRATION_CLASS);
+            () -> PlatformHooks.isLoaded(KINGDOMS_MOD_ID), HOOKAH_INTEGRATION_CLASS);
 
     private KingdomsIntegration() {}
 

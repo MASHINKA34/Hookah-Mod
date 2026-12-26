@@ -197,9 +197,9 @@ public class HookahMouthpieceItem extends Item implements GeoItem {
         int cooldown = HookahConfig.exhaleCooldownTicks;
         if (cooldown <= 0) return true;
         long now = level.getGameTime();
-        long last = player.getData(ModAttachments.LAST_EXHALE_TICK.get());
+        long last = ModAttachments.lastExhale(player);
         if (last != Long.MIN_VALUE && now >= last && now - last < cooldown) return false;
-        player.setData(ModAttachments.LAST_EXHALE_TICK.get(), now);
+        ModAttachments.lastExhale(player, now);
         return true;
     }
 

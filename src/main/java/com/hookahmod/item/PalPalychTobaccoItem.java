@@ -5,7 +5,7 @@ import com.hookahmod.network.VideoTripPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.hookahmod.network.NetworkHandler;
 import org.joml.Vector3f;
 
 public class PalPalychTobaccoItem extends AbstractTobaccoItem {
@@ -24,7 +24,7 @@ public class PalPalychTobaccoItem extends AbstractTobaccoItem {
         if (smoker.getRandom().nextFloat() >= TRIP_CHANCE) return;
 
         smoker.addEffect(new MobEffectInstance(ModMobEffects.PALPALYCH_TRIP, DURATION_TICKS, 0, false, true, true), smoker);
-        PacketDistributor.sendToPlayer(smoker, new VideoTripPayload(DURATION_TICKS));
+        NetworkHandler.sendToPlayer(smoker, new VideoTripPayload(DURATION_TICKS));
     }
 
     @Override

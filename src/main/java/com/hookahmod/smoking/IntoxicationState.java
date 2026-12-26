@@ -11,7 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.hookahmod.network.NetworkHandler;
 
 public final class IntoxicationState {
 
@@ -29,7 +29,7 @@ public final class IntoxicationState {
     }
 
     public static float get(Player player) {
-        return player.getData(ModAttachments.INTOXICATION.get());
+        return ModAttachments.intoxication(player);
     }
 
     public static void add(ServerPlayer player, float amount) {
@@ -43,12 +43,12 @@ public final class IntoxicationState {
     public static void setAndSync(ServerPlayer player, float value) {
         float clamped = Mth.clamp(value, 0.0f, HookahConfig.maxIntoxication);
         if (Math.abs(get(player) - clamped) < 0.001f) return;
-        player.setData(ModAttachments.INTOXICATION.get(), clamped);
+        ModAttachments.intoxication(player, clamped);
         sync(player);
     }
 
     public static void sync(ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, new IntoxicationSyncPayload(get(player)));
+        NetworkHandler.sendToPlayer(player, new IntoxicationSyncPayload(get(player)));
     }
 
     public static void decayTick(ServerPlayer player) {
@@ -61,11 +61,11 @@ public final class IntoxicationState {
             if (get(player) > 0.0f) {
                 setAndSync(player, 0.0f);
             }
-            if (player.getData(ModAttachments.TRIP_LOCK.get())) {
-                player.setData(ModAttachments.TRIP_LOCK.get(), false);
+            if (ModAttachments.tripLock(player)) {
+                ModAttachments.tripLock(player, false);
             }
-            if (player.getData(ModAttachments.ABYSS_TRIP_TICKS.get()) > 0) {
-                player.setData(ModAttachments.ABYSS_TRIP_TICKS.get(), 0);
+            if (ModAttachments.abyssTicks(player) > 0) {
+                ModAttachments.abyssTicks(player, 0);
             }
             player.removeEffect(ModMobEffects.ABYSS_TRIP);
             return;
@@ -92,7 +92,7 @@ public final class IntoxicationState {
     }
 
     public static void beginAbyssTrip(ServerPlayer player) {
-        player.setData(ModAttachments.ABYSS_TRIP_TICKS.get(), ABYSS_TRIP_WINDOW);
+        ModAttachments.abyssTicks(player, ABYSS_TRIP_WINDOW);
     }
 
     private static void applyRegeneration(ServerPlayer player) {
@@ -103,13 +103,13 @@ public final class IntoxicationState {
 
     public static void spawnTripVision(ServerPlayer player) {
         TripVisionType type = TripVisionType.random(player.getRandom());
-        PacketDistributor.sendToPlayer(player, new TripEventPayload(type, player.getRandom().nextLong()));
+        NetworkHandler.sendToPlayer(player, new TripEventPayload(type, player.getRandom().nextLong()));
     }
 
     private static void tickTripVisions(ServerPlayer player, IntoxicationBand band) {
-        int remaining = player.getData(ModAttachments.ABYSS_TRIP_TICKS.get());
+        int remaining = ModAttachments.abyssTicks(player);
         if (!band.atLeast(IntoxicationBand.TRIP) || !player.hasEffect(ModMobEffects.ABYSS_TRIP)) {
-            player.setData(ModAttachments.ABYSS_TRIP_TICKS.get(), 0);
+            ModAttachments.abyssTicks(player, 0);
             player.removeEffect(ModMobEffects.ABYSS_TRIP);
             return;
         }
@@ -117,20 +117,20 @@ public final class IntoxicationState {
             remaining = Math.clamp((player.getEffect(ModMobEffects.ABYSS_TRIP).getDuration() + 19) / 20,
                     1, ABYSS_TRIP_WINDOW);
         }
-        player.setData(ModAttachments.ABYSS_TRIP_TICKS.get(), remaining - 1);
+        ModAttachments.abyssTicks(player, remaining - 1);
         if (player.getRandom().nextFloat() < TRIP_VISION_CHANCE) {
             spawnTripVision(player);
         }
     }
 
     private static boolean updateTripLock(ServerPlayer player, IntoxicationBand band, float value) {
-        boolean locked = player.getData(ModAttachments.TRIP_LOCK.get());
+        boolean locked = ModAttachments.tripLock(player);
         if (band.atLeast(IntoxicationBand.TRIP)) {
-            if (!locked) player.setData(ModAttachments.TRIP_LOCK.get(), true);
+            if (!locked) ModAttachments.tripLock(player, true);
             return true;
         }
         if (locked && value <= 0.0f) {
-            player.setData(ModAttachments.TRIP_LOCK.get(), false);
+            ModAttachments.tripLock(player, false);
             return false;
         }
         return locked;

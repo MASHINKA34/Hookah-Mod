@@ -6,7 +6,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.world.entity.player.Player;
 
 public record HashishTripPayload(int durationTicks, float intensity) implements CustomPacketPayload {
 
@@ -25,7 +25,7 @@ public record HashishTripPayload(int durationTicks, float intensity) implements 
         return TYPE;
     }
 
-    public static void handle(HashishTripPayload payload, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> ClientBridge.startHashishTrip(payload.durationTicks, payload.intensity));
+    public static void handle(HashishTripPayload payload, Player recipient) {
+        ClientBridge.startHashishTrip(payload.durationTicks, payload.intensity);
     }
 }

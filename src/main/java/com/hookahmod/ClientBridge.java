@@ -1,8 +1,6 @@
 package com.hookahmod;
 
 import com.hookahmod.trip.TripVisionType;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.loading.FMLEnvironment;
 
 public final class ClientBridge {
 
@@ -29,6 +27,6 @@ public final class ClientBridge {
     }
 
     private static boolean isClient() {
-        return FMLEnvironment.dist == Dist.CLIENT;
+        return PlatformHooks.isClient();
     }
 }

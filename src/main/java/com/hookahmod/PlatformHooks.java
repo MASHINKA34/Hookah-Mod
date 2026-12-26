@@ -1,0 +1,37 @@
+package com.hookahmod;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.OptionalInt;
+
+public final class PlatformHooks {
+    private PlatformHooks() {}
+
+    public static boolean isClient() { return FMLEnvironment.dist == Dist.CLIENT; }
+
+    public static boolean isLoaded(String modId) { return ModList.get().isLoaded(modId); }
+
+    public static boolean cancelPickup(Level level, BlockPos pos, BlockState state, ServerPlayer player) {
+        boolean cancelled = NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)).isCanceled();
+        HookahMod.LOGGER.debug("Checked pickup player={} pos={} cancelled={}", player.getUUID(), pos, cancelled);
+        return cancelled;
+    }
+
+    public static OptionalInt openMenu(ServerPlayer player, MenuProvider provider, @Nullable BlockPos pos) {
+        HookahMod.LOGGER.debug("Opening hookah menu player={} pos={} worn={}", player.getUUID(), pos, pos == null);
+        return player.openMenu(provider, buf -> {
+            buf.writeBoolean(pos == null);
+            if (pos != null) buf.writeBlockPos(pos);
+        });
+    }
+}

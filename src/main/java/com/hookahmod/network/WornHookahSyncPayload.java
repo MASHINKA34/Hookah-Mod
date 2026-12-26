@@ -6,7 +6,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -32,15 +32,13 @@ public record WornHookahSyncPayload(Optional<UUID> wearer) implements CustomPack
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
-    public static void handle(WornHookahSyncPayload payload, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> {
-            UUID player = ctx.player().getUUID();
-            ActiveSessions sessions = ActiveSessions.of(ctx.player().level());
-            if (payload.wearer.isPresent()) {
-                sessions.registerWorn(player, payload.wearer.get());
-            } else {
-                sessions.unregister(player);
-            }
-        });
+    public static void handle(WornHookahSyncPayload payload, Player recipient) {
+        UUID player = recipient.getUUID();
+        ActiveSessions sessions = ActiveSessions.of(recipient.level());
+        if (payload.wearer.isPresent()) {
+            sessions.registerWorn(player, payload.wearer.get());
+        } else {
+            sessions.unregister(player);
+        }
     }
 }

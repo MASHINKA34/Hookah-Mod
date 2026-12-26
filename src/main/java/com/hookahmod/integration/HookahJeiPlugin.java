@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
-import net.neoforged.fml.ModList;
+import com.hookahmod.PlatformHooks;
 
 import java.util.List;
 
@@ -31,7 +31,7 @@ public final class HookahJeiPlugin implements IModPlugin {
     public void registerRecipes(IRecipeRegistration registration) {
         IVanillaRecipeFactory factory = registration.getVanillaRecipeFactory();
         ItemStack water = PotionContents.createItemStack(Items.POTION, Potions.WATER);
-        Item coffee = ModList.get().isLoaded("croptopia")
+        Item coffee = PlatformHooks.isLoaded("croptopia")
                 ? BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath("croptopia", "coffee_beans")).orElse(Items.COCOA_BEANS)
                 : Items.COCOA_BEANS;
         IJeiBrewingRecipe sweetWater = factory.createBrewingRecipe(

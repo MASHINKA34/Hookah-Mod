@@ -13,7 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -39,24 +39,22 @@ public record ToggleMouthpiecePayload(BlockPos pos, Optional<UUID> wearer) imple
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
-    public static void handle(ToggleMouthpiecePayload payload, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> {
-            if (!(ctx.player() instanceof ServerPlayer player)) return;
-            if (payload.wearer.isPresent()) {
-                ServerPlayer wearer = player.server.getPlayerList().getPlayer(payload.wearer.get());
-                if (wearer == null || player.level() != wearer.level()
-                        || player.distanceToSqr(wearer) > HookahHoseType.maxRangeSqr()) return;
-                ItemStack stack = wearer.getItemBySlot(EquipmentSlot.CHEST);
-                if (WornHookah.isHookahStack(stack)) {
-                    WornHookah.tryTakeMouthpiece(player, wearer, stack);
-                }
-                return;
+    public static void handle(ToggleMouthpiecePayload payload, Player recipient) {
+        if (!(recipient instanceof ServerPlayer player)) return;
+        if (payload.wearer.isPresent()) {
+            ServerPlayer wearer = player.server.getPlayerList().getPlayer(payload.wearer.get());
+            if (wearer == null || player.level() != wearer.level()
+                    || player.distanceToSqr(wearer) > HookahHoseType.maxRangeSqr()) return;
+            ItemStack stack = wearer.getItemBySlot(EquipmentSlot.CHEST);
+            if (WornHookah.isHookahStack(stack)) {
+                WornHookah.tryTakeMouthpiece(player, wearer, stack);
             }
-            if (!player.level().isLoaded(payload.pos)) return;
-            if (player.distanceToSqr(Vec3.atCenterOf(payload.pos)) > HookahHoseType.maxRangeSqr()) return;
-            if (player.level().getBlockEntity(payload.pos) instanceof HookahBlockEntity be) {
-                be.tryTakeMouthpiece(player);
-            }
-        });
+            return;
+        }
+        if (!player.level().isLoaded(payload.pos)) return;
+        if (player.distanceToSqr(Vec3.atCenterOf(payload.pos)) > HookahHoseType.maxRangeSqr()) return;
+        if (player.level().getBlockEntity(payload.pos) instanceof HookahBlockEntity be) {
+            be.tryTakeMouthpiece(player);
+        }
     }
 }

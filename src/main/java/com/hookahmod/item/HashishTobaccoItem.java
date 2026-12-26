@@ -6,7 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.hookahmod.network.NetworkHandler;
 import org.joml.Vector3f;
 
 public class HashishTobaccoItem extends AbstractTobaccoItem {
@@ -27,7 +27,7 @@ public class HashishTobaccoItem extends AbstractTobaccoItem {
         smoker.addEffect(new MobEffectInstance(ModMobEffects.HASHISH_TRIP, TRIP_DURATION_TICKS, 0, false, true, true), smoker);
 
         float intensity = Mth.clamp(effectMult, 0.5f, 1.75f);
-        PacketDistributor.sendToPlayer(smoker, new HashishTripPayload(TRIP_DURATION_TICKS, intensity));
+        NetworkHandler.sendToPlayer(smoker, new HashishTripPayload(TRIP_DURATION_TICKS, intensity));
     }
 
     @Override

@@ -39,7 +39,7 @@ import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtension
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.hookahmod.network.NetworkHandler;
 import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid = HookahMod.MOD_ID, value = Dist.CLIENT)
@@ -148,7 +148,7 @@ public final class ClientSetup {
         if (mc.player == null) return;
         while (OPEN_WORN_HOOKAH.consumeClick()) {
             if (WornHookah.isHookahStack(mc.player.getItemBySlot(EquipmentSlot.CHEST))) {
-                PacketDistributor.sendToServer(new OpenWornHookahPayload());
+                NetworkHandler.sendToServer(new OpenWornHookahPayload());
             }
         }
     }

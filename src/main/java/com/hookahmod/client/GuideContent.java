@@ -5,7 +5,7 @@ import com.hookahmod.registry.ModItems;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
-import net.neoforged.fml.ModList;
+import com.hookahmod.PlatformHooks;
 
 import java.util.List;
 
@@ -93,7 +93,7 @@ final class GuideContent {
                     page("stages", note("stages.sober"), note("stages.relaxed"), note("stages.high"),
                             note("stages.trip"), note("stages.overdose")));
             case WORLD -> {
-                boolean croptopia = ModList.get().isLoaded("croptopia");
+                boolean croptopia = PlatformHooks.isLoaded("croptopia");
                 yield List.of(
                         page("garden",
                                 entry(ModItems.TOBACCO_SEED.get(), "garden.seeds"),

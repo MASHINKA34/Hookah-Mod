@@ -51,8 +51,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import com.hookahmod.PlatformHooks;
 
 import java.util.List;
 
@@ -215,7 +214,7 @@ public class HookahBlock extends HorizontalDirectionalBlock implements EntityBlo
                 return net.minecraft.world.InteractionResult.CONSUME;
             }
 
-            if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)).isCanceled()) {
+            if (PlatformHooks.cancelPickup(level, pos, state, sp)) {
                 return net.minecraft.world.InteractionResult.FAIL;
             }
             if (level.getBlockEntity(pos) != be || level.getBlockState(pos) != state
@@ -235,10 +234,7 @@ public class HookahBlock extends HorizontalDirectionalBlock implements EntityBlo
         if (player instanceof ServerPlayer sp) {
             long start = System.nanoTime();
             MenuProvider provider = getMenuProvider(state, level, pos);
-            var menuId = sp.openMenu(provider, buf -> {
-                buf.writeBoolean(false);
-                buf.writeBlockPos(pos);
-            });
+            var menuId = PlatformHooks.openMenu(sp, provider, pos);
             HookahMod.LOGGER.debug("Placed hookah menu player={} pos={} tier={} heldItem={} activePlayer={} menuId={} durationMs={}",
                     sp.getUUID(), pos, state.getValue(TIER), sp.getMainHandItem().getItem(), be.getActivePlayerUuid(),
                     menuId, (System.nanoTime() - start) / 1_000_000);

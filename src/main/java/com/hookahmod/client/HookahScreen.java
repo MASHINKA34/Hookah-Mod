@@ -13,7 +13,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.hookahmod.network.NetworkHandler;
 
 
 public class HookahScreen extends AbstractContainerScreen<HookahMenu> {
@@ -77,9 +77,9 @@ public class HookahScreen extends AbstractContainerScreen<HookahMenu> {
 
     private void onToggle() {
         if (menu.isWearable()) {
-            PacketDistributor.sendToServer(ToggleMouthpiecePayload.worn(menu.getWearerUuid()));
+            NetworkHandler.sendToServer(ToggleMouthpiecePayload.worn(menu.getWearerUuid()));
         } else {
-            PacketDistributor.sendToServer(new ToggleMouthpiecePayload(menu.getPos()));
+            NetworkHandler.sendToServer(new ToggleMouthpiecePayload(menu.getPos()));
         }
     }
 

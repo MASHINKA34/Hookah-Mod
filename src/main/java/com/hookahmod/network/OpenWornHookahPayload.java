@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.world.entity.player.Player;
 
 public record OpenWornHookahPayload() implements CustomPacketPayload {
 
@@ -22,22 +22,20 @@ public record OpenWornHookahPayload() implements CustomPacketPayload {
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
-    public static void handle(OpenWornHookahPayload payload, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> {
-            if (!(ctx.player() instanceof ServerPlayer player)) return;
-            if (!player.isAlive() || player.isSpectator()) return;
-            ItemStack stack = player.getItemBySlot(EquipmentSlot.CHEST);
-            if (!WornHookah.isHookahStack(stack)) {
-                player.displayClientMessage(Component.translatable("message.hookahmod.no_worn_hookah"), true);
-                return;
-            }
-            long start = System.nanoTime();
-            var menuId = player.openMenu(new SimpleMenuProvider(
-                    (id, inv, p) -> new HookahMenu(id, inv, player.getUUID()),
-                    stack.getItem().getDescription()
-            ), buf -> buf.writeBoolean(true));
-            HookahMod.LOGGER.debug("Worn hookah menu player={} titleKey={} menuId={} durationMs={}",
-                    player.getUUID(), stack.getDescriptionId(), menuId, (System.nanoTime() - start) / 1_000_000);
-        });
+    public static void handle(OpenWornHookahPayload payload, Player recipient) {
+        if (!(recipient instanceof ServerPlayer player)) return;
+        if (!player.isAlive() || player.isSpectator()) return;
+        ItemStack stack = player.getItemBySlot(EquipmentSlot.CHEST);
+        if (!WornHookah.isHookahStack(stack)) {
+            player.displayClientMessage(Component.translatable("message.hookahmod.no_worn_hookah"), true);
+            return;
+        }
+        long start = System.nanoTime();
+        var menuId = com.hookahmod.PlatformHooks.openMenu(player, new SimpleMenuProvider(
+                (id, inv, p) -> new HookahMenu(id, inv, player.getUUID()),
+                stack.getItem().getDescription()
+        ), null);
+        HookahMod.LOGGER.debug("Worn hookah menu player={} titleKey={} menuId={} durationMs={}",
+                player.getUUID(), stack.getDescriptionId(), menuId, (System.nanoTime() - start) / 1_000_000);
     }
 }

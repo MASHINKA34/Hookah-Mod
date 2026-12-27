@@ -1,6 +1,18 @@
 # Changelog
 
-All notable changes to Hookahs. Versions target Minecraft 1.21.1 / NeoForge.
+All notable changes to Hookahs.
+
+## [1.0.6](https://github.com/MASHINKA34/Hookah-Mod/releases/tag/v1.0.6) - 2026-12-27
+
+### Added
+- [24 builds for 12 Minecraft Java Edition versions](README.md#downloads-for-hookahs-106).
+- Forge and Fabric builds for 1.21.1, 1.20.1, 1.19.2, 1.18.2, 1.18.1, 1.18, 1.16.5, 1.16.4, 1.16.3, 1.15.2, 1.14.4.
+- A Forge build for 1.12.2. The NeoForge build continues to target 1.21.1.
+
+### Changed
+- Updated the hookah textures and glass bases.
+- Builds for 1.12.2, 1.14.4 and 1.15.2 use five tiers up to diamond and recipes adapted to those versions.
+  The remaining builds include netherite as the sixth tier.
 
 ## [1.0.5] - 2026-09-09
 

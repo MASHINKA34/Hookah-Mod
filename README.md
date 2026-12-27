@@ -1,29 +1,53 @@
+![Hookahs - six hookah tiers, a lit diamond hookah and a sunset over the water](docs/images/hookahs-1.0.6.png)
+
 # Hookahs
 
-Functional hookahs for Minecraft 1.21.1 / NeoForge: a placeable hookah block with hoses, a mouthpiece,
-shared smoking sessions, tobacco blends with combat and buff effects, an intoxication system and a
-built-in guidebook.
+Craft a hookah, place it by the water or wear it on your back, and share it with friends.
+Choose from 16 tobacco blends for buffs, combat smoke and visual effects. The in-game guide
+explains how to assemble a hookah, attach a hose and use the mouthpiece.
 
-![Standard hookah with its short hose and charcoal in Minecraft](docs/images/standard-hookah.png)
+[CurseForge](https://www.curseforge.com/minecraft/mc-mods/hookahs) · [Modrinth](https://modrinth.com/mod/hookahs) · [Руководство на русском](docs/description.md#hookahs-ru) · [Changelog](CHANGELOG.md)
 
-[Editable Blockbench model](hookah_blockbench/hookah.bbmodel)
+## Downloads for Hookahs 1.0.6
 
-## Requirements
+Pick your **Minecraft Java Edition** version, then click your loader to download one JAR.
+Install that JAR and the required libraries below in the `mods` folder on both the client and the server.
 
-| | |
-|---|---|
-| Minecraft | 1.21.1 |
-| NeoForge | 21.1.233+ (`[21.1.0,21.2)`) |
-| Java | 21 |
-| GeckoLib | 4.7+ (required) |
-| JEI | 19.25+ (optional, client) |
-| Create | 6.0.0+ (optional) |
-| Croptopia | optional — swaps coffee/citrus recipes to its own crops |
+| Minecraft | Java | Download by loader |
+|---|---:|---|
+| 1.21.1 | 21 | [Forge](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-forge-1.21.1-1.0.6.jar) · [Fabric](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-fabric-1.21.1-1.0.6.jar) · [NeoForge](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-neoforge-1.21.1-1.0.6.jar) |
+| 1.20.1 | 17 | [Forge](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-forge-1.20.1-1.0.6.jar) · [Fabric](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-fabric-1.20.1-1.0.6.jar) |
+| 1.19.2 | 17 | [Forge](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-forge-1.19.2-1.0.6.jar) · [Fabric](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-fabric-1.19.2-1.0.6.jar) |
+| 1.18.2 | 17 | [Forge](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-forge-1.18.2-1.0.6.jar) · [Fabric](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-fabric-1.18.2-1.0.6.jar) |
+| 1.18.1 | 17 | [Forge](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-forge-1.18.1-1.0.6.jar) · [Fabric](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-fabric-1.18.1-1.0.6.jar) |
+| 1.18 | 17 | [Forge](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-forge-1.18-1.0.6.jar) · [Fabric](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-fabric-1.18-1.0.6.jar) |
+| 1.16.5 | 8 | [Forge](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-forge-1.16.5-1.0.6.jar) · [Fabric](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-fabric-1.16.5-1.0.6.jar) |
+| 1.16.4 | 8 | [Forge](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-forge-1.16.4-1.0.6.jar) · [Fabric](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-fabric-1.16.4-1.0.6.jar) |
+| 1.16.3 | 8 | [Forge](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-forge-1.16.3-1.0.6.jar) · [Fabric](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-fabric-1.16.3-1.0.6.jar) |
+| 1.15.2 | 8 | [Forge](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-forge-1.15.2-1.0.6.jar) · [Fabric](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-fabric-1.15.2-1.0.6.jar) |
+| 1.14.4 | 8 | [Forge](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-forge-1.14.4-1.0.6.jar) · [Fabric](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-fabric-1.14.4-1.0.6.jar) |
+| 1.12.2 | 8 | [Forge](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/hookahmod-forge-1.12.2-1.0.6.jar) |
+
+[Release notes and all 24 files](https://github.com/MASHINKA34/Hookah-Mod/releases/tag/v1.0.6) · [SHA-256 checksums](https://github.com/MASHINKA34/Hookah-Mod/releases/download/v1.0.6/SHA256SUMS.txt)
+
+### Required libraries
+
+Use library builds for the same Minecraft version and loader as your Hookahs JAR.
+
+| Loader | Minecraft | Required mods |
+|---|---|---|
+| NeoForge | 1.21.1 | GeckoLib |
+| Forge | 1.15.2 and later | GeckoLib |
+| Forge | 1.12.2, 1.14.4 | None |
+| Fabric | 1.16.3 and later | Fabric API, Forge Config API Port, GeckoLib |
+| Fabric | 1.14.4, 1.15.2 | Fabric API |
+
+JEI, Create, Croptopia and Kingdoms are optional. Integration support varies by loader and Minecraft version.
 
 ## Gameplay
 
-- **Hookah block** in six tiers (normal, leather, gold, iron, diamond, netherite). The tier is stored in
-  the block state and survives placing, breaking and being carried.
+- **Hookah tiers** - normal, leather, gold, iron and diamond on every build. The netherite tier is
+  available from Minecraft 1.16. Upgrading keeps the hose, tobacco, charcoal and liquid inside.
 - **Worn hookah** — shift-click a hookah to move it into the chest slot; it grants armor by tier and
   other players can connect to it. Shift-right-click a block with **both hands empty** to put it back down.
 - **Sessions** — one hose serves one smoker. Claim the mouthpiece from the menu, then hold right-click
@@ -44,7 +68,12 @@ Transient call failures are retried on the next action. Without Kingdoms, normal
 
 ## Configuration
 
-Balance lives in `hookahmod-server.toml`, a per-world **server** config
+**Forge 1.12.2** stores its settings in `config/hookahmod-server.cfg` and `config/hookahmod-client.cfg`.
+**Fabric 1.14.4 and 1.15.2** store both `hookahmod-server.toml` and `hookahmod-client.toml` in `config/`.
+
+### NeoForge 1.21.1
+
+On NeoForge, balance lives in `hookahmod-server.toml`, a per-world **server** config
 (`saves/<world>/serverconfig/` in single player, `world/serverconfig/` on a dedicated server).
 NeoForge syncs it to connecting clients, so hose reach and intoxication bands stay identical
 on both sides. Changing the file and reloading applies without a restart.
@@ -69,13 +98,21 @@ the server's `tripThreshold` and `overdoseThreshold`, so moving the bands moves 
 `[preview]` in the same file hides or shows the unfinished luxury hookah in the creative tab. It is
 off by default; reload resources (F3+T) after switching it so the tab is rebuilt.
 
-## Building
+## Building from source
 
-```
-./gradlew build
+Run the Gradle wrapper from the repository root. The root build targets NeoForge 1.21.1.
+Forge and Fabric have separate Gradle projects under `versions/<minecraft>/<loader>/`.
+
+```powershell
+.\gradlew.bat build
+.\gradlew.bat -p versions/1.20.1/fabric build
+.\gradlew.bat -p versions/1.12.2/forge build
 ```
 
-The jar lands in `build/libs/`.
+Each build writes to its own `build/libs/` directory. The Java column above describes the game runtime.
+Legacy builds compile with a Java 17 toolchain and target Java 8 bytecode.
+
+### NeoForge development tasks
 
 | Task | What it does |
 |---|---|
@@ -90,6 +127,9 @@ Flywheel is pinned as a dev-runtime-only dependency for the optional Create inte
 (`flywheel_version` in `gradle.properties`); it is not part of the published jar.
 
 ## Layout
+
+`src/` contains the NeoForge project. The Forge and Fabric projects in `versions/` reuse common
+sources and resources and supply version-specific code. See the [editable Blockbench model](hookah_blockbench/hookah.bbmodel).
 
 ```
 src/main/java/com/hookahmod/
